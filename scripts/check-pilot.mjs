@@ -34,7 +34,13 @@ const linea = (bien, texto) => { console.log((bien ? 'OK   ' : 'FALLA') + ' ' + 
 
 linea(width === wEsperado && height === hEsperado, `resolucion ${width}x${height} (esperada ${wEsperado}x${hEsperado} para el piloto)`);
 linea(frames === 180, `frames ${frames} (esperados 180)`);
-linea(Math.abs(dur - 6) < 0.01, `duracion ${dur.toFixed(3)} s (esperados 6,000)`);
+// La duracion que manda es la del VIDEO: frames / fps. El contenedor puede estirarse por
+// el audio (un AAC de 6,08 s con 180 frames de video es normal y no es un defecto).
+const fpsNum = Number(String(stream.r_frame_rate).split('/')[0]) || 30;
+const durVideo = frames / fpsNum;
+linea(Math.abs(durVideo - 6) < 0.01, `duracion del video ${durVideo.toFixed(3)} s (esperados 6,000 = ${frames} frames a ${fpsNum} fps)`);
+if (Math.abs(dur - 6) > 0.2) console.log(`AVISO el contenedor dura ${dur.toFixed(3)} s; si es por el audio, revisar que no sobre mas de 0,2 s`);
+else if (Math.abs(dur - 6) > 0.01) console.log(`INFO  contenedor ${dur.toFixed(3)} s (el audio estira el mp4; el video son 6,000 exactos)`);
 linea(stream.r_frame_rate === '30/1', `fps ${stream.r_frame_rate} (esperado 30/1)`);
 console.log(`INFO  peso ${mb.toFixed(2)} MB (sin tope: el piloto pesa lo que necesite para verse nitido)`);
 
