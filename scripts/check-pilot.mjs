@@ -6,7 +6,7 @@
  *   - resolucion: la del piloto (540x960 por defecto, PILOT_RES para cambiarla;
  *     el render final usa PILOT_RES=1080x1920 y no es obligatorio para el piloto)
  *   - 180 frames y 6,000 s
- *   - avisa (sin fallar) si el mp4 pasa de 2 MB, que es el tope del piloto liviano
+ *   - informa el peso: el piloto puede pesar lo que necesite para verse nitido a 540x960
  *
  *   node scripts/check-pilot.mjs <video.mp4>
  *
@@ -17,7 +17,6 @@ import { execFileSync } from 'node:child_process';
 
 const entrada = process.argv[2] ?? 'lab/pilot-v2/out/paesx-arcade-piloto.mp4';
 const [wEsperado, hEsperado] = (process.env.PILOT_RES ?? '540x960').split('x').map(Number);
-const MB_MAX = Number(process.env.PILOT_MB_MAX ?? 2);
 
 const leer = (args) => execFileSync('ffprobe', ['-v', 'error', ...args, entrada], { encoding: 'utf8' }).trim();
 const stream = Object.fromEntries(leer(['-select_streams', 'v:0', '-show_entries', 'stream=width,height,r_frame_rate,nb_frames', '-of', 'default=nw=1']).split('\n').map((l) => l.split('=')));
@@ -37,7 +36,6 @@ linea(width === wEsperado && height === hEsperado, `resolucion ${width}x${height
 linea(frames === 180, `frames ${frames} (esperados 180)`);
 linea(Math.abs(dur - 6) < 0.01, `duracion ${dur.toFixed(3)} s (esperados 6,000)`);
 linea(stream.r_frame_rate === '30/1', `fps ${stream.r_frame_rate} (esperado 30/1)`);
-if (mb > MB_MAX) console.log(`AVISO el mp4 pesa ${mb.toFixed(2)} MB y el tope del piloto liviano es ${MB_MAX} MB`);
-else console.log(`OK    peso ${mb.toFixed(2)} MB (tope ${MB_MAX} MB)`);
+console.log(`INFO  peso ${mb.toFixed(2)} MB (sin tope: el piloto pesa lo que necesite para verse nitido)`);
 
 process.exit(ok ? 0 : 1);
