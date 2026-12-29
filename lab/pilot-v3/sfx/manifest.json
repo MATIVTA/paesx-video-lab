@@ -1,0 +1,12 @@
+{
+  "tool": "Leonxlnx/earshot",
+  "commit": "613c867",
+  "install": "pip install -e refs/Leonxlnx_earshot",
+  "command": "earshot make \"<pedido>\" -o <archivo>.wav",
+  "cues": [
+    { "file": "whoosh.wav", "request": "a fast airy whoosh, short", "earshot_report": "whoosh/airy (2.79 s, peak at 1.50 s, -14 LUFS, clean)", "used_at_s": [1.50, 3.42, 4.72] },
+    { "file": "click.wav", "request": "a crisp ui click, short", "earshot_report": "switch/small (0.33 s, peak at 0.12 s, -18 LUFS, clean)", "used_at_s": [2.88] },
+    { "file": "success.wav", "request": "a bright success chime, short", "earshot_report": "success/rise (1.82 s, peak at 0.20 s, G4, marimba, -14 LUFS, clean)", "used_at_s": [4.48] },
+    { "file": "impact.wav", "request": "a deep impact thud, short", "earshot_report": "boom/deep (0.29 s, peak at 0.15 s, -17 LUFS, clean)", "used_at_s": [5.00] }
+  ]
+}

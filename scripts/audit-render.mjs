@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { parseNodeCoverage, pct } from './lib/v8cov.mjs';
 
 const LAB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PILOT = process.env.PILOT || 'lab/pilot';
+const PILOT = process.env.PILOT || 'lab/pilot-v3';
 const OUT = path.join(LAB, PILOT, 'out');
 const MG = path.join(LAB, 'refs/Vincentwei1021_mg-styles-15');
 const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome';
@@ -33,18 +33,18 @@ const MARKDOWN = {
 const BUNDLE_ONLY = process.argv.includes('--bundle-only');
 const covNode = path.join(OUT, 'cov-node');
 let browserCov = null;
+let tprobeJson = null;
 const covFile = path.join(OUT, 'coverage.json');
 if (!BUNDLE_ONLY) {
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 }
 
-// 1) audio: 6 s del track real, cortados en el beat medido
+// 1) audio: pista compuesta (cama chiptune + SFX de earshot en los beats), ya mezclada
 if (!BUNDLE_ONLY) {
-const bpm = JSON.parse(fs.readFileSync(path.join(LAB, PILOT, 'bpm.json'), 'utf8'));
-execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(bpm.cut_start), '-t', '6.0',
-  '-i', path.join(LAB, 'assets/chiptune-16bit.m4a'), '-af', 'afade=t=out:st=5.7:d=0.3',
-  '-ar', '48000', '-ac', '2', path.join(OUT, 'audio.wav')]);
+const track = path.join(LAB, PILOT, 'soundtrack.wav');
+if (!fs.existsSync(track)) { console.error('falta ' + track + ' (correr scripts/make-soundtrack.py)'); process.exit(1); }
+fs.copyFileSync(track, path.join(OUT, 'audio.wav'));
 
 // 2) render con el harness de mg, bajo NODE_V8_COVERAGE (cubre el harness: repo de Node)
 fs.mkdirSync(covNode, { recursive: true });
@@ -55,15 +55,21 @@ if (SKIP) { fs.mkdirSync(OUT, { recursive: true }); fs.copyFileSync('/tmp/v2back
 const W = process.env.PILOT_W || '540';
 const H = process.env.PILOT_H || '960';
 const r = SKIP ? { status: 0 } : spawnSync('node', ['harness/render.mjs', `labroot/${PILOT}`, '--w', W, '--h', H,
-  '--fps', '30', '--duration', '6', '--mb', '1', '--workers', '2',
+  '--fps', '30', '--duration', '6', '--mb', '1', '--workers', '2', '--audio', path.join(OUT, 'audio.wav'),
   '--out', path.join(OUT, 'paesx-arcade-piloto.mp4')],
   { cwd: MG, stdio: 'inherit', env: { ...process.env, MG_CHROME: CHROME, NODE_V8_COVERAGE: covNode } });
 if (r.status !== 0) { console.error('render falló con código ' + r.status); process.exit(1); }
 if (SKIP) console.log('  (render omitido: uso el mp4 ya compuesto en ' + path.join(OUT, 'paesx-arcade-piloto.mp4') + ')');
 
+// 2b) métrica de movimiento por transformaciones (no mide píxeles)
+console.log('· probe de transformaciones');
+const tprobe = spawnSync('node', [path.join(LAB, 'scripts/transform-probe.mjs')], { encoding: 'utf8', env: { ...process.env, MG_CHROME: CHROME } });
+tprobeJson = (() => { try { return JSON.parse(tprobe.stdout.slice(tprobe.stdout.indexOf('{'))); } catch (e) { return null; } })();
+if (!tprobeJson) console.error('el probe no devolvió JSON');
+
 // 3) cobertura de navegador (CDP, por función)
 console.log('· cobertura de navegador (CDP)');
-const probe = spawnSync('node', [path.join(LAB, 'scripts/coverage-probe.mjs')], { stdio: 'inherit', env: process.env });
+const probe = spawnSync('node', [path.join(LAB, 'scripts/coverage-v3.mjs')], { stdio: 'inherit', env: { ...process.env, PILOT, COV_OUT: path.join(OUT, 'coverage.json') } });
 
 
 // 4) impeccable como auditoría, también bajo NODE_V8_COVERAGE
@@ -115,11 +121,19 @@ for (const [repo, dir] of Object.entries(MARKDOWN)) {
   if (!cites.length) failures.push(`${repo}: falta la cita en tokens.json`);
 }
 
+// earshot: se comprueba por los WAV que produjo su CLI en el build
+const sfxManifest = JSON.parse(fs.readFileSync(path.join(LAB, PILOT, 'sfx/manifest.json'), 'utf8'));
+const sfxPresent = sfxManifest.cues.filter(c => fs.existsSync(path.join(LAB, PILOT, 'sfx', c.file)));
+rows.push({ repo: `${sfxManifest.tool} @${sfxManifest.commit}`, via: 'CLI del repo (make)', pct: null,
+  detail: `${sfxPresent.length}/${sfxManifest.cues.length} SFX generados`, files: sfxManifest.cues.map(c => `${c.file} — ${c.earshot_report}`) });
+if (sfxPresent.length !== sfxManifest.cues.length) failures.push('earshot: faltan SFX generados');
+if (!tprobeJson || !tprobeJson.pass) failures.push('probe de transformaciones: ' + (tprobeJson ? tprobeJson.fails.join('; ') : 'sin JSON'));
+
 const ffprobe = execFileSync('ffprobe', ['-v', 'error', '-show_entries',
   'format=duration,size,bit_rate:stream=codec_name,width,height,r_frame_rate,nb_frames',
   '-of', 'default=nw=1', path.join(OUT, 'paesx-arcade-piloto.mp4')]).toString().trim();
 
-const filmPath = ['film2.js','film.js'].map(f => path.join(LAB, PILOT, f)).find(f => fs.existsSync(f));
+const filmPath = ['film3.js','film2.js','film.js'].map(f => path.join(LAB, PILOT, f)).find(f => fs.existsSync(f));
 const film = fs.readFileSync(filmPath, 'utf8');
 const bundle = [
   '# audit_bundle — piloto PAES X Arcade', '',
@@ -128,17 +142,22 @@ const bundle = [
   '## 2. Ejecución real por repo (cada uno por su vía)', '',
   '| repo | vía | medición | detalle |', '|---|---|---|---|',
   ...rows.map(r => `| ${r.repo} | ${r.via} | ${r.pct === null ? 'n/a' : r.pct + ' %'} | ${r.detail} |`), '',
+  'Nota lemo: el v3 ejecuta lemo a través de sus helpers importados (`clamp`, `seg`, `eo`, `ei`, `mulberry` de `core/lib.js`), no con copias locales; el porcentaje es la cobertura real de ese archivo, no una estimación.', '',
   '### Archivos con ejecución comprobada', '',
   ...rows.flatMap(r => r.files.length ? [`**${r.repo}**`, ...r.files.map(f => `- ${f}`), ''] : []),
   '## 3. Funciones que corrieron en el navegador', '',
   ...Object.entries(browserCov || {}).flatMap(([k, v]) => v.files.filter(f => f.executed > 0)
     .map(f => `- ${k} · ${f.file}: ${f.executed}/${f.functions} — ${f.names.slice(0, 14).join(', ')}`)), '',
+  '## 3b. Movimiento por transformaciones (180 frames, sin medir píxeles)', '',
+  tprobeJson ? `PASA: ${Object.keys(tprobeJson.stats).length} protagonistas, ${Object.values(tprobeJson.stats).reduce((a, v) => a + v.quiet, 0)} frames quietos en total, cambio de escena en ${tprobeJson.sceneChecks.map(c => c.t + ' s').join(', ')}. Una sola instancia viva por pieza: ${JSON.stringify(tprobeJson.counts)}.` : 'sin datos', '',
+  ...(tprobeJson ? Object.entries(tprobeJson.stats).map(([k, v]) => `- ${k}: ${v.moved}/${v.frames} frames con cambio, ${v.quiet} quietos`) : []), '',
   '## 4. impeccable detect', '```', (fs.existsSync(path.join(OUT,'detect.txt')) ? fs.readFileSync(path.join(OUT,'detect.txt'),'utf8').trim() : '') || 'sin hallazgos (código de salida 0)', '```', '',
   '## 5. Código del render', '```js', film, '```', '',
   '## 6. Licencias que bloquean producción comercial', '',
   'Estas funciones vienen de repos no comerciales y hay que reemplazarlas antes de que algo de esto toque producción comercial:', '',
   '- onetake (PolyForm Noncommercial 1.0.0): OM.camera, OM.morphRect, OM.wordRise, OM.typeOn, OM.glowPress, OM.impact, OM.shake, OM.maskRise, OM.press.',
-  '- lemo-opuscar (incluye material CC-BY-NC): core/lib.js (clamp, lerp, seg, ss, eo, spring, mulberry, monotone) y el estilo styles/pixel-rpg.', '',
+  '- lemo-opuscar (incluye material CC-BY-NC): core/lib.js (clamp, lerp, seg, ss, eo, spring, mulberry, monotone) y el estilo styles/pixel-rpg.',
+  '- earshot es MIT: los SFX no bloquean nada.', '',
   'Reemplazo previsto: curvas y springs propios o MIT (bezier-easing), cámara y carry reescritos, y el look de píxel tomado como gramática, no como código.', '',
   '## 7. Veredicto', failures.length ? `FALLA: ${failures.join(' · ')}` : 'OK: los seis con ejecución o cita comprobada.', '',
 ].join('\n');

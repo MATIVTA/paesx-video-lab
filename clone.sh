@@ -1,6 +1,6 @@
 #!/bin/bash
-# Clone the six reference repos into /workspace/video-lab/refs
-cd /workspace/video-lab/refs || exit 1
+# Clone the six reference repos into refs/ (junto a este script)
+cd "$(dirname "$0")/refs" || exit 1
 clone() {
   r="$1"
   n=$(echo "$r" | tr '/' '_')

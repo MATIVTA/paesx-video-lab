@@ -2,8 +2,10 @@
 // Cada valor guarda su procedencia (archivo + línea) para poder auditarlo.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 
-const ROOT = '/workspace/video-lab';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const R = path.join(ROOT, 'refs');
 const read = p => fs.readFileSync(p, 'utf8');
 

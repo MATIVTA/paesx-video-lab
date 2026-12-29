@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>PAES X Arcade — piloto v3</title>
+<style>
+  /* Ningun color literal: todo sale de tokens.json y se aplica como variables en runtime. */
+  html,body{margin:0;background:var(--c-bg);overflow:hidden}
+  #stage{position:relative;width:1080px;height:1920px;overflow:hidden;background:var(--c-bg);
+         transform-origin:0 0;transform:scale(var(--k,1));perspective:1600px}
+  #css3d{position:absolute;inset:0;overflow:hidden}
+  #css3d > div{pointer-events:none}
+  .piece{width:1080px;height:1920px;position:relative;opacity:0}
+  .piece iframe{display:block;width:390px;height:694px;border:0;background:transparent;
+                transform:scale(var(--sc,2.77)) translateY(var(--dy,0px));transform-origin:0 0}
+  #fx{position:absolute;inset:0;width:1080px;height:1920px}
+
+  /* Escena 1: tipografia */
+  #type{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+        text-align:center;opacity:0;font-family:PXBody,system-ui,sans-serif}
+  #type .ln{display:block;font-weight:900;line-height:.92;letter-spacing:-0.02em;color:var(--c-fg)}
+  #type .l1{font-size:186px}
+  #type .l2{font-size:186px;color:var(--c-cyan)}
+  #type .l3{font-size:150px}
+  #type .kick{width:220px;height:14px;margin-top:38px;background:var(--c-orange)}
+
+  /* Escena 4: cierre */
+  #close{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0}
+  #logo{width:760px;height:auto;display:block}
+  #pts{font-family:PXBody,system-ui,sans-serif;font-weight:900;font-size:120px;color:var(--c-cyan);
+       margin-top:64px;letter-spacing:.02em}
+  #ptsLabel{font-family:PXBody,system-ui,sans-serif;font-size:40px;letter-spacing:.32em;color:var(--c-fg);opacity:.6;margin-top:6px}
+  #cta{margin-top:96px;width:600px;height:132px;border-radius:20px;background:var(--c-orange);
+       display:flex;align-items:center;justify-content:center;font-family:PXBody,system-ui,sans-serif;
+       font-weight:900;font-size:58px;color:var(--c-bg);letter-spacing:.02em}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="css3d"></div>
+
+  <div id="type">
+    <span class="ln l1" data-w="0">SUBE TU</span>
+    <span class="ln l2" data-w="1">PUNTAJE</span>
+    <span class="ln l3" data-w="2">JUGANDO</span>
+    <div class="kick"></div>
+  </div>
+
+  <div id="close">
+    <img id="logo" src="/labroot/assets/logo-paesx-arcade.svg" alt="PAES X Arcade">
+    <div id="pts">0</div>
+    <div id="ptsLabel">PUNTOS</div>
+    <div id="cta">JUEGA AHORA</div>
+  </div>
+
+  <canvas id="fx" width="1080" height="1920"></canvas>
+</div>
+<script>document.documentElement.style.setProperty('--k', String(Math.min(1, window.innerWidth / 1080)));</script>
+<script src="/labroot/refs/feitangyuan_onetake/lib/motion.js"></script>
+<script type="importmap">{"imports":{"three":"/labroot/refs/Vincentwei1021_mg-styles-15/node_modules/three/build/three.module.js"}}</script>
+<script type="module" src="./film3.js"></script>
+</body>
+</html>

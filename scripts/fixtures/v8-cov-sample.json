@@ -1,9 +1,9 @@
 {"result":[
- {"scriptId":"1","url":"file:///lab/refs/Vincentwei1021_mg-styles-15/harness/render.mjs",
+ {"scriptId":"1","url":"file://refs/Vincentwei1021_mg-styles-15/harness/render.mjs",
   "functions":[{"functionName":"main","ranges":[{"startOffset":0,"endOffset":100,"count":1}],"isBlockCoverage":true},
                {"functionName":"seek","ranges":[{"startOffset":100,"endOffset":200,"count":3}],"isBlockCoverage":true},
                {"functionName":"nunca","ranges":[{"startOffset":200,"endOffset":300,"count":0}],"isBlockCoverage":true}]},
- {"scriptId":"2","url":"file:///lab/refs/pbakaus_impeccable/cli/bin/cli.js",
+ {"scriptId":"2","url":"file://refs/pbakaus_impeccable/cli/bin/cli.js",
   "functions":[{"functionName":"detect","ranges":[{"startOffset":0,"endOffset":50,"count":2}],"isBlockCoverage":true}]},
  {"scriptId":"3","url":"node:internal/run_main","functions":[{"functionName":"x","ranges":[{"startOffset":0,"endOffset":1,"count":1}]}]}
 ]}

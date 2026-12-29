@@ -21,23 +21,23 @@ jobs:
         run: npm run audit:render
         env:
           CHROME_PATH: /usr/bin/google-chrome
-          PILOT: lab/pilot-v2
+          PILOT: lab/pilot-v3
           # Regla del repo (AGENTS.md): todo piloto y prueba en 540x960 a 30 fps.
           # El render final usa PILOT_W=1080 y PILOT_H=1920, solo con el piloto aprobado.
           PILOT_W: '540'
           PILOT_H: '960'
       - name: ffprobe del piloto (540x960, 180 frames, 6 s)
-        run: node scripts/check-pilot.mjs lab/pilot-v2/out/paesx-arcade-piloto.mp4
+        run: node scripts/check-pilot.mjs lab/pilot-v3/out/paesx-arcade-piloto.mp4
         env:
           PILOT_RES: 540x960
       - name: cobertura en el log
-        run: cat lab/pilot-v2/out/coverage.json
+        run: cat lab/pilot-v3/out/coverage.json
       - name: tira de 6 fotogramas (con su tiempo estampado)
-        run: bash scripts/make-strip.sh lab/pilot-v2/out/paesx-arcade-piloto.mp4 lab/pilot-v2/out/tira.png
+        run: bash scripts/make-strip.sh lab/pilot-v3/out/paesx-arcade-piloto.mp4 lab/pilot-v3/out/tira.png
       - uses: actions/upload-artifact@v4
         with:
           name: piloto-v2
           path: |
-            lab/pilot-v2/out/paesx-arcade-piloto.mp4
-            lab/pilot-v2/out/tira.png
-            lab/pilot-v2/out/audit_bundle.md
+            lab/pilot-v3/out/paesx-arcade-piloto.mp4
+            lab/pilot-v3/out/tira.png
+            lab/pilot-v3/out/audit_bundle.md
