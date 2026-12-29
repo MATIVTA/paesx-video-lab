@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>NOVA — bench AE</title>
+<style>
+  @font-face{font-family:Ubuntu;src:url('./fonts/Ubuntu-R.ttf') format('truetype');font-weight:400}
+  @font-face{font-family:Ubuntu;src:url('./fonts/Ubuntu-M.ttf') format('truetype');font-weight:500}
+  @font-face{font-family:Ubuntu;src:url('./fonts/Ubuntu-B.ttf') format('truetype');font-weight:800}
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{background:#06070A;overflow:hidden}
+  #stage{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0;
+         transform:scale(var(--k,1));background:var(--c-bg);overflow:hidden}
+  canvas#gl{position:absolute;left:0;top:0;width:1080px;height:1920px;z-index:2}
+  #scene{position:absolute;left:0;top:0;width:1080px;height:1920px;z-index:3}
+  .pc{position:absolute;will-change:transform,opacity}
+
+  /* tipografía cinética: cada palabra vive en su máscara */
+  .mask{position:absolute;left:60px;width:750px;height:196px;overflow:hidden}
+  .mask .w{position:absolute;left:0;top:0;white-space:nowrap;font-family:Ubuntu,sans-serif;font-weight:800;
+           font-size:150px;line-height:196px;color:var(--c-fg);letter-spacing:-0.02em}
+  #m0{top:300px}#m1{top:496px}#m2{top:692px}#m3{top:888px}#m4{top:1084px}
+  #m4 .w{color:var(--c-teal)}
+
+  /* panel que crece desde la tarjeta */
+  #panel{left:60px;top:900px;width:750px;height:0;border-radius:44px;background:linear-gradient(180deg,#12141B,#0B0D12);
+         border:1px solid rgba(245,247,250,.10);box-shadow:0 40px 90px rgba(0,0,0,.6)}
+  #tx{left:110px;top:1052px;width:650px;display:flex;justify-content:space-between;align-items:baseline;opacity:0}
+  #txLabel{font-family:Ubuntu;font-weight:500;font-size:40px;color:var(--c-mute)}
+  #txAmt{font-family:Ubuntu;font-weight:800;font-size:64px;color:var(--c-success);letter-spacing:-.02em}
+  #chart{left:110px;top:1120px;width:650px;height:250px;display:flex;align-items:flex-end;gap:18px}
+  .bar{flex:1;background:linear-gradient(180deg,var(--c-violet),#3B2FB0);border-radius:12px;height:0;
+       box-shadow:0 0 30px rgba(108,92,231,.35)}
+  .bar:nth-child(odd){background:linear-gradient(180deg,var(--c-teal),#12806C);box-shadow:0 0 30px rgba(47,211,180,.28)}
+  #total{left:110px;top:940px;width:650px;opacity:0}
+  #totLabel{font-family:Ubuntu;font-weight:500;font-size:34px;color:var(--c-mute);letter-spacing:.14em}
+  #totNum{display:block;font-family:Ubuntu;font-weight:800;font-size:92px;color:var(--c-fg);letter-spacing:-.03em;line-height:1.05}
+  #brand{left:60px;top:820px;width:750px;text-align:center;font-family:Ubuntu;font-weight:800;font-size:170px;
+         letter-spacing:.02em;color:var(--c-fg);opacity:0}
+  #brand .dot{color:var(--c-violet)}
+  #cta{left:165px;top:1120px;width:540px;height:132px;border-radius:66px;background:var(--c-fg);
+       display:flex;align-items:center;justify-content:center;opacity:0;
+       box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.06) inset}
+  #cta span{font-family:Ubuntu;font-weight:800;font-size:46px;color:#0A0B0F;letter-spacing:-.01em}
+  #ripple{left:405px;top:800px;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;
+          border:3px solid var(--c-teal);opacity:0}
+  #wave{left:405px;top:800px;width:200px;height:200px;margin:-100px 0 0 -100px;border-radius:50%;
+        box-shadow:0 0 0 2px var(--c-success),0 0 60px rgba(34,197,94,.45);opacity:0}
+  #safeGuide{position:absolute;left:0;top:288px;width:810px;height:1152px;z-index:9;display:none;
+             outline:1px dashed rgba(255,0,0,.6)}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl" width="1080" height="1920"></canvas>
+  <div id="scene">
+    <div class="mask" id="m0"><div class="w" id="w0">TU</div></div>
+    <div class="mask" id="m1"><div class="w" id="w1">DINERO,</div></div>
+    <div class="mask" id="m2"><div class="w" id="w2">EN</div></div>
+    <div class="mask" id="m3"><div class="w" id="w3">TIEMPO</div></div>
+    <div class="mask" id="m4"><div class="w" id="w4">REAL</div></div>
+    <div class="pc" id="panel"></div>
+    <div class="pc" id="total"><span id="totLabel">SALDO</span><span id="totNum">0</span></div>
+    <div class="pc" id="tx"><span id="txLabel">Pago aprobado</span><span id="txAmt">+$450.000</span></div>
+    <div class="pc" id="chart"><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div></div>
+    <div class="pc" id="brand">NOVA<span class="dot">.</span></div>
+    <div class="pc" id="cta"><span>Descarga gratis</span></div>
+    <div class="pc" id="ripple"></div>
+    <div class="pc" id="wave"></div>
+  </div>
+  <div id="safeGuide"></div>
+</div>
+<script>document.documentElement.style.setProperty('--k', String(Math.min(1, window.innerWidth / 1080)));</script>
+<script src="/labroot/vendor/gsap.min.js"></script>
+<script type="importmap">{"imports":{"three":"/labroot/refs/Vincentwei1021_mg-styles-15/node_modules/three/build/three.module.js"}}</script>
+<script type="module" src="./film.js"></script>
+</body>
+</html>

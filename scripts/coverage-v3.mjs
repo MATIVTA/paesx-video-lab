@@ -23,7 +23,7 @@ await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const port = srv.address().port;
 
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true,
-  args: ['--no-sandbox', '--disable-dev-shm-usage', '--js-flags=--max-old-space-size=4096', '--disable-gpu-compositing', '--hide-scrollbars', '--disable-gpu', '--font-render-hinting=none', '--mute-audio'] });
+  args: ['--use-gl=angle', '--use-angle=gl-egl', '--enable-gpu', '--ignore-gpu-blocklist', '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu-watchdog', '--disable-gpu-process-crash-limit', '--js-flags=--max-old-space-size=4096', '--hide-scrollbars', '--font-render-hinting=none', '--mute-audio'] });
 const page = await browser.newPage();
 page.on('error', e => console.error('PAGE CRASH: ' + e.message));
 page.on('pageerror', e => console.error('PAGE ERROR: ' + e.message));

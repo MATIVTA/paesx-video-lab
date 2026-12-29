@@ -41,3 +41,54 @@ jobs:
             lab/pilot-v5/out/paesx-arcade-piloto.mp4
             lab/pilot-v5/out/tira.png
             lab/pilot-v5/out/audit_bundle.md
+
+  bench-ae:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: deps del laboratorio (puppeteer-core)
+        run: npm install --no-audit --no-fund
+      - name: refs (diez repos en commits fijados)
+        run: npm run refs
+      - name: ffmpeg y ffprobe (vienen en el mismo paquete)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: margenes seguros de TikTok y Reels (240 frames)
+        run: node scripts/safe-area-probe.mjs
+        env:
+          PROBE_PAGE: /lab/bench-ae/
+      - name: render del bench (8 s, 540x960, 60 fps capturados)
+        run: |
+          mkdir -p lab/bench-ae/out
+          cd refs/Vincentwei1021_mg-styles-15
+          MG_CHROME=/usr/bin/google-chrome node harness/render.mjs labroot/lab/bench-ae \
+            --w 540 --h 960 --fps 60 --duration 8 --mb 1 --workers 2 --noaudio \
+            --out "$GITHUB_WORKSPACE/lab/bench-ae/out/raw60.mp4"
+          cd "$GITHUB_WORKSPACE"
+          ffmpeg -v error -y -i lab/bench-ae/out/raw60.mp4 \
+            -vf "tmix=frames=2:weights='1 1',select='not(mod(n,2))',setpts=N/(30*TB)" -r 30 \
+            -c:v libx264 -crf 16 -preset slow -pix_fmt yuv420p lab/bench-ae/out/bench-ae.mp4
+      - name: ffprobe del bench (540x960, 240 frames, 8 s)
+        run: |
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate,nb_frames -of default=nw=1 lab/bench-ae/out/bench-ae.mp4
+          n=$(ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of csv=p=0 lab/bench-ae/out/bench-ae.mp4)
+          test "$n" = "240" || { echo "el bench tiene $n frames y tienen que ser 240"; exit 1; }
+      - name: tira de 6 cuadros con su tiempo
+        run: |
+          mkdir -p lab/bench-ae/out/tira
+          i=0
+          for t in 0.20 1.60 3.00 4.40 5.80 7.40; do
+            ffmpeg -v error -y -ss "$t" -i lab/bench-ae/out/bench-ae.mp4 -frames:v 1 lab/bench-ae/out/tira/f$i.png
+            ffmpeg -v error -y -i lab/bench-ae/out/tira/f$i.png -vf "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='t = ${t} s':x=(w-tw)/2:y=h-56:fontsize=28:fontcolor=white:box=1:boxcolor=black@0.6:boxborderw=10" lab/bench-ae/out/tira/l$i.png
+            i=$((i+1))
+          done
+          ffmpeg -v error -y -i lab/bench-ae/out/tira/l0.png -i lab/bench-ae/out/tira/l1.png -i lab/bench-ae/out/tira/l2.png -i lab/bench-ae/out/tira/l3.png -i lab/bench-ae/out/tira/l4.png -i lab/bench-ae/out/tira/l5.png -filter_complex "[0][1][2]hstack=3[t];[3][4][5]hstack=3[b];[t][b]vstack=2" lab/bench-ae/out/tira.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bench-ae
+          path: |
+            lab/bench-ae/out/bench-ae.mp4
+            lab/bench-ae/out/tira.png
