@@ -1,0 +1,9 @@
+{
+ "bpm": 112.347,
+ "B": 0.53406,
+ "phase": 0.208,
+ "cut_start": 16.208,
+ "track": "chiptune-16bit.m4a",
+ "source": "https://mativta.github.io/paesx-audio/chiptune-16bit.m4a",
+ "method": "tempo y fase medidos del audio (ffmpeg 22050 mono, flujo espectral, hop 512, ventana 2048, autocorrelación + búsqueda de fase)"
+}

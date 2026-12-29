@@ -1,0 +1,11 @@
+{
+  "tool": "Leonxlnx/earshot",
+  "commit": "613c867",
+  "rule": "solo secos: ninguno pasa de 0,35 s; nivelados a -22 LUFS midiendo el sonido repetido 12 veces; sin whoosh",
+  "cues": [
+    { "file": "impact.wav", "request": "a short dry thud, very short", "earshot_report": "boom/deep (0.27 s, peak at 0.15 s, -17 LUFS, clean)", "used_at_s": [0.02, 3.95, 5.00], "gain_db": -6.4, "lufs": -22.0 },
+    { "file": "click.wav", "request": "a short dry mechanical click, very short", "earshot_report": "switch/small (0.26 s, peak at 0.12 s, -18 LUFS, clean)", "used_at_s": [1.50, 2.88], "gain_db": -6.1, "lufs": -22.0 },
+    { "file": "tick.wav", "request": "a short dry ui tick, very short", "earshot_report": "tick/soft (0.04 s, peak at 0.00 s, -20 LUFS, clean)", "used_at_s": [3.18, 5.55], "gain_db": -11.4, "lufs": -22.0 },
+    { "file": "blip.wav", "request": "a very short bright blip, dry", "earshot_report": "countdown/beep (0.20 s, peak at 0.02 s, A5, -14 LUFS, clean)", "used_at_s": [4.48], "gain_db": -11.0, "lufs": -22.0 }
+  ]
+}

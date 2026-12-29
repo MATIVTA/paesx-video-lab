@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>PAES X Arcade — piloto v5</title>
+<style>
+  /* Todo el color sale de tokens.json y se aplica en runtime como variables. */
+  @font-face { font-family: PXTitle; src: url("./fonts/PXTitle.woff2") format("woff2"); font-display: block; }
+  @font-face { font-family: PXBody; src: url("./fonts/PXBody.woff2") format("woff2"); font-display: block; }
+  html,body{margin:0;background:var(--c-bg);overflow:hidden}
+  #stage{position:relative;width:1080px;height:1920px;overflow:hidden;background:var(--c-bg);
+         transform-origin:0 0;transform:scale(var(--k,1))}
+  #css3d{position:absolute;inset:0;overflow:hidden}
+  #scene{position:relative;width:1080px;height:1920px;transform-style:preserve-3d}
+
+  /* piezas: HTML real, superficie oscura con borde iluminado y sombras en capas */
+  .pc{position:absolute;left:0;top:0;will-change:transform,opacity;backface-visibility:hidden}
+  #frame{left:70px;top:520px;width:940px;height:820px;border-radius:40px;border:0 solid var(--c-orange);
+         background:color-mix(in srgb, var(--c-fg) 9%, transparent);
+         box-shadow:0 0 0 1px color-mix(in srgb, var(--c-cyan) 35%, transparent) inset,
+                    0 18px 60px rgba(0,0,0,.55), 0 2px 0 color-mix(in srgb, var(--c-fg) 8%, transparent) inset}
+  #q{word-spacing:7px;left:122px;top:600px;width:840px;font-family:PXBody,PXTitle,sans-serif;font-weight:800;
+     font-size:52px;line-height:1.16;color:var(--c-fg)}
+  #q em{font-style:normal;color:var(--c-cyan)}
+  .row{left:120px;width:840px;height:110px;border-radius:22px;
+       background:color-mix(in srgb, var(--c-fg) 7%, transparent);
+       border:3px solid color-mix(in srgb, var(--c-fg) 22%, transparent);
+       box-shadow:0 10px 24px rgba(0,0,0,.35), 0 1px 0 color-mix(in srgb, var(--c-fg) 10%, transparent) inset;
+       display:flex;align-items:center;gap:26px;padding-left:40px;box-sizing:border-box;
+       font-family:PXBody,system-ui,sans-serif;font-weight:800;font-size:46px;color:var(--c-fg)}
+  .row b{color:color-mix(in srgb, var(--c-fg) 70%, transparent);font-weight:800}
+  #rowA{top:730px} #rowB{top:860px} #rowC{top:990px} #rowD{top:1120px}
+  /* el relleno vive dentro de la fila: hereda su caja y su radio, no se dibuja aparte */
+  .row{position:absolute}
+  .row b,.row span{position:relative;z-index:2}
+  #fillB{position:absolute;left:0;top:0;height:100%;width:0;border-radius:inherit;z-index:1;
+         background:var(--c-success);box-shadow:0 0 34px color-mix(in srgb, var(--c-success) 55%, transparent)}
+  #switch,#bulb,#battery{z-index:8}
+  #cursor{left:280px;top:1500px;width:44px;height:56px;z-index:9}
+  #cursor svg{display:block;overflow:visible}
+
+  #bulb{left:760px;top:866px;width:148px;height:148px}
+  #bulb svg{display:block;width:100%;height:100%;overflow:visible}
+  #switch{left:498px;top:684px;width:104px;height:26px;transform-origin:6px 13px;background:var(--c-fg);border:3px solid #0a0a0c;box-sizing:border-box}
+  #switch .lever{width:100px;height:14px;border-radius:7px;background:var(--c-fg);
+        box-shadow:0 6px 14px rgba(0,0,0,.5)}
+  #battery{left:516px;top:1168px;width:52px;height:34px;
+        background:linear-gradient(90deg, var(--c-fg) 0 12px, transparent 12px 26px, var(--c-fg) 26px 40px, transparent 40px)}
+  .el{width:18px;height:18px;border-radius:50%;background:var(--c-cyan);opacity:0;z-index:7;
+      box-shadow:0 0 16px 2px color-mix(in srgb, var(--c-cyan) 70%, transparent)}
+  .lbl{font-family:PXBody,system-ui,sans-serif;font-weight:700;font-size:34px;
+       color:color-mix(in srgb, var(--c-fg) 55%, transparent);text-align:center}
+  #lb1{left:390px;top:600px;width:300px}
+  #lb2{left:684px;top:1032px;width:300px}
+  #lb3{left:390px;top:1236px;width:300px}
+
+  /* el logo es 12875x875 (14,714 a 1) y el CTA 6706x720 (9,31 a 1): el alto sale del ancho, nunca al revés */
+  #logo{left:90px;top:700px;width:900px;height:auto;display:block}
+  #pts{left:240px;top:812px;width:600px;text-align:center;font-family:PXTitle,PXBody,system-ui,sans-serif;
+       font-weight:900;font-size:120px;color:var(--c-cyan);letter-spacing:.02em;line-height:1}
+  #ptsLabel{left:240px;top:948px;width:600px;text-align:center;font-family:PXBody,system-ui,sans-serif;
+       font-weight:700;font-size:40px;letter-spacing:.32em;color:color-mix(in srgb, var(--c-fg) 60%, transparent)}
+  /* el SVG del CTA trae los glifos oscuros: van sobre la pastilla naranja, con su proporción 9,31 a 1 */
+  #cta{left:160px;top:1030px;width:760px;height:132px;border-radius:20px;background:var(--c-orange);
+       display:flex;align-items:center;justify-content:center;box-sizing:border-box;
+       box-shadow:0 16px 34px rgba(0,0,0,.5)}
+  #cta img{width:560px;height:auto;display:block}
+  #closeLayer{position:absolute;inset:0;width:1080px;height:1920px}
+  #fx{position:absolute;inset:0;width:1080px;height:1920px;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="css3d"></div>
+  <canvas id="fx" width="1080" height="1920"></canvas>
+  <div id="scene">
+    <div class="pc" id="frame"></div>
+    <div class="pc" id="q">Si f(x) = 2x² − 3x + 1,<br><em>¿cuánto vale f(2)?</em></div>
+    <div class="pc row" id="rowA"><b>A</b><span>1</span></div>
+    <div class="pc row" id="rowB"><div id="fillB"></div><b>B</b><span>3</span></div>
+    <div class="pc row" id="rowC"><b>C</b><span>4</span></div>
+    <div class="pc row" id="rowD"><b>D</b><span>5</span></div>
+    <div class="pc" id="cursor"><svg width="44" height="56" viewBox="0 0 44 56"><path d="M2 2 L34 44 L16 45 Z" fill="var(--c-fg)"/></svg></div>
+    <div class="pc" id="switch"><div class="lever"></div></div>
+    <div class="pc" id="bulb"><svg viewBox="0 0 148 148" aria-hidden="true">
+      <circle cx="74" cy="74" r="64" fill="none" stroke="var(--c-fg)" stroke-width="9"/>
+      <path d="M32 32 L116 116 M116 32 L32 116" stroke="var(--c-fg)" stroke-width="9" stroke-linecap="round" fill="none"/>
+    </svg></div>
+    <div class="pc el" id="el0"></div><div class="pc el" id="el1"></div><div class="pc el" id="el2"></div>
+    <div class="pc el" id="el3"></div><div class="pc el" id="el4"></div><div class="pc el" id="el5"></div>
+    <div class="pc" id="battery"></div>
+    <div class="pc lbl" id="lb1">interruptor</div>
+    <div class="pc lbl" id="lb2">ampolleta</div>
+    <div class="pc lbl" id="lb3">batería</div>
+  </div>
+  <div id="closeLayer">
+    <img class="pc" id="logo" src="./assets/logo.svg" alt="PAES X Arcade">
+    <div class="pc" id="pts">0</div>
+    <div class="pc" id="ptsLabel">PUNTOS</div>
+    <div class="pc" id="cta"><img src="./assets/cta.svg" alt="JUEGA AHORA"></div>
+  </div>
+</div>
+<script>document.documentElement.style.setProperty('--k', String(Math.min(1, window.innerWidth / 1080)));</script>
+<script src="/labroot/vendor/gsap.min.js"></script>
+<script type="importmap">{"imports":{"three":"/labroot/refs/Vincentwei1021_mg-styles-15/node_modules/three/build/three.module.js"}}</script>
+<script type="module" src="./film5.js"></script>
+</body>
+</html>

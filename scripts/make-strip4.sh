@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 MP4=${1:-lab/pilot-v4/out/v4-silent.mp4}
 OUT=${2:-lab/pilot-v4/tira.png}
 FONT=${FONT_PATH:-/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf}
-TS=(0.20 1.30 2.60 3.30 4.10 5.60)
+TS_STR=${TS_OVERRIDE:-"0.20 1.30 2.60 3.30 4.10 5.60"}; TS=($TS_STR)
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 i=0
 for t in "${TS[@]}"; do

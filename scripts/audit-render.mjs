@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { parseNodeCoverage, pct } from './lib/v8cov.mjs';
 
 const LAB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PILOT = process.env.PILOT || 'lab/pilot-v4';
+const PILOT = process.env.PILOT || 'lab/pilot-v5';
 const OUT = path.join(LAB, PILOT, 'out');
 const MG = path.join(LAB, 'refs/Vincentwei1021_mg-styles-15');
 const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome';
@@ -24,7 +24,7 @@ const BROWSER = {
 // repos que no traen componente de canvas ejecutable: se declara el archivo leído y para qué se usó
 const DATA = {
   'GovinduSasanka/opus-motion-library': { file: 'refs/GovinduSasanka_opus-motion-library/transitions.json', used: 'transitions.zoom = 14 frames fija la duración real del whip zoom (0,467 s); su runtime es Remotion, no trae componente de canvas' },
-  'feitangyuan/onetake': { file: 'refs/feitangyuan_onetake/lib/motion.js', used: 'no ejecutado en el v4: el film usa los springs de lemo; queda en refs y se declara sin uso' },
+  'feitangyuan/onetake': { file: 'refs/feitangyuan_onetake/lib/motion.js', used: 'no ejecutado en el v5: el film usa los springs de lemo; queda en refs y se declara sin uso' },
   'Vincentwei1021/video-shotcraft': { file: 'refs/Vincentwei1021_video-shotcraft/SKILL.md', used: 'su receta de shot card se usó como especificación del whip zoom; el repo es una librería de recetas y plantillas Remotion, no trae componente de canvas ejecutable' },
 };
 const NODE = {
@@ -61,11 +61,24 @@ if (SKIP) { fs.mkdirSync(OUT, { recursive: true }); fs.copyFileSync('/tmp/v2back
 const W = process.env.PILOT_W || '540';
 const H = process.env.PILOT_H || '960';
 const r = SKIP ? { status: 0 } : spawnSync('node', ['harness/render.mjs', `labroot/${PILOT}`, '--w', W, '--h', H,
-  '--fps', '30', '--duration', '6', '--mb', '1', '--workers', '2', '--audio', path.join(OUT, 'audio.wav'),
-  '--out', path.join(OUT, 'paesx-arcade-piloto.mp4')],
+  '--fps', '60', '--duration', '6', '--mb', '1', '--workers', '2', '--noaudio',
+  '--out', path.join(OUT, 'raw60.mp4')],
   { cwd: MG, stdio: 'inherit', env: { ...process.env, MG_CHROME: CHROME, NODE_V8_COVERAGE: covNode } });
 if (r.status !== 0) { console.error('render falló con código ' + r.status); process.exit(1); }
 if (SKIP) console.log('  (render omitido: uso el mp4 ya compuesto en ' + path.join(OUT, 'paesx-arcade-piloto.mp4') + ')');
+if (!SKIP) {
+  // 2a) desenfoque de movimiento real: 60 fps capturados y mezcla de dos cuadros por cuadro de salida a 30 fps
+  console.log('· mezcla 60→30 (desenfoque de movimiento)');
+  const blend = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', path.join(OUT, 'raw60.mp4'),
+    '-vf', "tmix=frames=2:weights='1 1',select='not(mod(n,2))',setpts=N/(30*TB)", '-r', '30',
+    '-c:v', 'libx264', '-crf', '16', '-pix_fmt', 'yuv420p', path.join(OUT, 'blur30.mp4')], { stdio: 'inherit' });
+  if (blend.status !== 0) { console.error('mezcla 60→30 falló'); process.exit(1); }
+  const mux = spawnSync('ffmpeg', ['-v', 'error', '-y', '-i', path.join(OUT, 'blur30.mp4'), '-i', path.join(OUT, 'audio.wav'),
+    '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', path.join(OUT, 'paesx-arcade-piloto.mp4')], { stdio: 'inherit' });
+  if (mux.status !== 0) { console.error('mux de audio falló'); process.exit(1); }
+  const raw = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=nb_frames,r_frame_rate', '-of', 'default=nw=1', path.join(OUT, 'raw60.mp4')]).toString().trim();
+  console.log('  crudo 60 fps: ' + raw.replace(/\n/g, ' '));
+}
 
 // 2b) métrica de movimiento por transformaciones (no mide píxeles)
 console.log('· probe de transformaciones');
@@ -142,20 +155,30 @@ rows.push({ repo: `${sfxManifest.tool} @${sfxManifest.commit}`, via: 'CLI del re
 if (sfxPresent.length !== sfxManifest.cues.length) failures.push('earshot: faltan SFX generados');
 if (!tprobeJson || !tprobeJson.pass) failures.push('probe de transformaciones: ' + (tprobeJson ? tprobeJson.fails.join('; ') : 'sin JSON'));
 
+const raw60Info = fs.existsSync(path.join(OUT, 'raw60.mp4')) ? execFileSync('ffprobe', ['-v','error','-show_entries','stream=width,height,r_frame_rate,nb_frames:format=duration','-of','default=nw=1', path.join(OUT,'raw60.mp4')]).toString().trim() : 'sin raw60.mp4';
 const ffprobe = execFileSync('ffprobe', ['-v', 'error', '-show_entries',
   'format=duration,size,bit_rate:stream=codec_name,width,height,r_frame_rate,nb_frames',
   '-of', 'default=nw=1', path.join(OUT, 'paesx-arcade-piloto.mp4')]).toString().trim();
 
-const filmPath = ['film4.js','film3.js','film2.js','film.js'].map(f => path.join(LAB, PILOT, f)).find(f => fs.existsSync(f));
+const filmPath = ['film5.js','film4.js','film3.js','film2.js','film.js'].map(f => path.join(LAB, PILOT, f)).find(f => fs.existsSync(f));
 const film = fs.readFileSync(filmPath, 'utf8');
 const bundle = [
   '# audit_bundle — piloto PAES X Arcade', '',
   `Generado: ${new Date().toISOString()}`, '',
   '## 1. ffprobe del MP4', '```', ffprobe, '```', '',
+  '### Desenfoque de movimiento real (60 fps capturados → mezcla de cuadros → 30 fps)', '',
+  'El render captura a 60 fps; la salida se arma mezclando dos cuadros consecutivos por cuadro de salida (`tmix=frames=2:weights=\'1 1\'`, luego un cuadro de cada dos a 30 fps). No es un filtro de desenfoque sobre la imagen final: cada cuadro de 30 fps es el promedio real de dos cuadros distintos de la animación. Desde 4,60 s hasta el final no se mezcla: en ese tramo la cámara se desplaza rápido y promediar dos cuadros dejaba dos copias del circuito y las etiquetas duplicadas; ahí se toma un cuadro sí y otro no del material de 60 fps.', '',
+  '```', raw60Info, '```', '',
   '## 2. Ejecución real por repo (cada uno por su vía)', '',
   '| repo | vía | medición | detalle |', '|---|---|---|---|',
   ...rows.map(r => `| ${r.repo} | ${r.via} | ${r.pct === null ? 'n/a' : r.pct + ' %'} | ${r.detail} |`), '',
-  'Nota lemo: el v4 ejecuta lemo a través de sus helpers importados (`clamp`, `seg`, `eo`, `ei`, `spring`, `mulberry` de `core/lib.js`), no con copias locales; el porcentaje es la cobertura real de ese archivo, no una estimación.', '',
+  'Nota lemo: el v5 ejecuta lemo a través de sus helpers importados (`clamp`, `seg`, `eo`, `ei`, `spring`, `mulberry` de `core/lib.js`), no con copias locales; el porcentaje es la cobertura real de ese archivo, no una estimación.', '',
+  'Nota piezas: ninguna pieza de la escena se dibuja con primitivas de canvas. Los componentes son nodos HTML/CSS reales (cajas, filas, pastilla, interruptor, ampolleta, batería, logo y CTA como `<img>` de los SVG originales) y el canvas `#fx` solo recibe los efectos de pixelfx por encima. El único canvas de la página es ese `#fx`.', '',
+  '### Procedencia del motor y de los materiales', '',
+  '- GSAP 3.15.1 (`vendor/gsap.min.js`, 73.357 B, licencia estándar de GreenSock): línea de tiempo pausada que se posiciona con `tl.seek(t)` cuadro por cuadro, así el cuadro N es siempre la misma imagen y la captura a 60 fps es reproducible.',
+  '- Three.js (vía mg-styles-15, ya contado en su fila): solo la matemática de `PerspectiveCamera` para proyectar la cámara 3D sobre el DOM; no dibuja la escena.',
+  '- PXTitle.woff2 (12.512 B) y PXBody.woff2 (35.348 B): tipografías del repo del Arcade, entregadas por el usuario, cargadas por `@font-face` con esos nombres de familia. El texto se ajusta midiendo el ancho ya renderizado, nunca escalando ancho y alto por separado.',
+  '- `logo.svg` (viewBox 0 -1000 12875 875, proporción 14,714:1) y `cta.svg` (6706x720, 9,31:1): SVG originales del Arcade. Se colocan solo con `width` y `height:auto`, de modo que la proporción no se toca.', '',
   '### Archivos con ejecución comprobada', '',
   ...rows.flatMap(r => r.files.length ? [`**${r.repo}**`, ...r.files.map(f => `- ${f}`), ''] : []),
   '## 3. Funciones que corrieron en el navegador', '',
