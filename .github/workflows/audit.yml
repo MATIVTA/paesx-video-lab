@@ -21,16 +21,17 @@ jobs:
         run: npm run audit:render
         env:
           CHROME_PATH: /usr/bin/google-chrome
+          PILOT: lab/pilot-v2
       - name: ffprobe
-        run: ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate,nb_frames -of default=nw=1 lab/pilot/out/paesx-arcade-piloto.mp4
+        run: ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate,nb_frames -of default=nw=1 lab/pilot-v2/out/paesx-arcade-piloto.mp4
       - name: cobertura en el log
-        run: cat lab/pilot/out/coverage.json
+        run: cat lab/pilot-v2/out/coverage.json
       - name: tira de 6 fotogramas (con su tiempo estampado)
-        run: bash scripts/make-strip.sh
+        run: bash scripts/make-strip.sh lab/pilot-v2/out/paesx-arcade-piloto.mp4 lab/pilot-v2/out/tira.png
       - uses: actions/upload-artifact@v4
         with:
-          name: piloto
+          name: piloto-v2
           path: |
-            lab/pilot/out/paesx-arcade-piloto.mp4
-            lab/pilot/out/tira.png
-            lab/pilot/out/audit_bundle.md
+            lab/pilot-v2/out/paesx-arcade-piloto.mp4
+            lab/pilot-v2/out/tira.png
+            lab/pilot-v2/out/audit_bundle.md

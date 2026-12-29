@@ -44,12 +44,12 @@ el segundo pase salió limpio.
 
 ```bash
 cd refs/Vincentwei1021_mg-styles-15 && npm install       # puppeteer-core, d3, three…
-node lab/build-tokens.mjs
-bash lab/render.sh                  # deja el MP4 en lab/pilot/out/
+node /workspace/video-lab/lab/build-tokens.mjs
+bash /workspace/video-lab/lab/render.sh                  # deja el MP4 en lab/pilot/out/
 ```
 
 El renderer sirve los archivos por HTTP con raíz en el repo de mg-styles-15; el enlace `labroot` dentro de ese repo
-apunta a la raíz del repo del laboratorio para que la página pueda importar los otros repos.
+apunta a `/workspace/video-lab` para que la página pueda importar los otros repos.
 
 ## Licencias
 

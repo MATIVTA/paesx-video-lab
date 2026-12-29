@@ -2,9 +2,8 @@
 // Cada valor guarda su procedencia (archivo + línea) para poder auditarlo.
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = '/workspace/video-lab';
 const R = path.join(ROOT, 'refs');
 const read = p => fs.readFileSync(p, 'utf8');
 
@@ -46,6 +45,18 @@ const onetakeRules = take(onetakeSkill, /^- .*(beat|carry|cadence|cut)/gi, 'onet
 const bpmFile = path.join(ROOT, 'lab/pilot/bpm.json');
 const bpmData = JSON.parse(read(bpmFile));
 
+
+// 6) paleta etiquetada: marca fija + semánticos aprobados + acentos declarados
+const palette = {
+  bg:      { hex: '#050505', role: 'fondo',            source: 'marca (Matías, 29 dic)' },
+  fg:      { hex: '#FFFFFF', role: 'texto',            source: 'marca (Matías, 29 dic)' },
+  cyan:    { hex: '#00E1CD', role: 'acento',           source: 'marca (Matías, 29 dic)' },
+  orange:  { hex: '#FF5500', role: 'acción',           source: 'marca (Matías, 29 dic)' },
+  success: { hex: '#22C55E', role: 'semántico · acierto', source: 'semántico aprobado fuera de la paleta de marca (29 dic)' },
+  muted:   { hex: '#8B93A7', role: 'texto secundario', source: 'acento lemo-opuscar / pixel-rpg' },
+  surface: { hex: '#0B0D13', role: 'superficie',       source: 'marca (fondo de tarjeta)' },
+  line:    { hex: '#1B2130', role: 'borde',            source: 'acento lemo-opuscar / pixel-rpg' },
+};
 const tokens = {
   builtAt: new Date().toISOString(),
   style: { slug: styleJson.slug, en: styleJson.en, uses: styleJson.uses },
@@ -61,6 +72,7 @@ const tokens = {
   taste: tasteRules.map(r => r.text),
   rhythm: onetakeRules.map(r => r.text),
   audio: bpmData,
+  palette,
   provenance: prov,
 };
 

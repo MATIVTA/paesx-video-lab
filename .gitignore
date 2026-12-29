@@ -3,3 +3,4 @@ node_modules/
 lab/pilot/out/
 *.log
 coverage/
+lab/pilot-v2/out/

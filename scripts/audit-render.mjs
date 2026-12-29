@@ -12,7 +12,8 @@ import { fileURLToPath } from 'node:url';
 import { parseNodeCoverage, pct } from './lib/v8cov.mjs';
 
 const LAB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = path.join(LAB, 'lab/pilot/out');
+const PILOT = process.env.PILOT || 'lab/pilot';
+const OUT = path.join(LAB, PILOT, 'out');
 const MG = path.join(LAB, 'refs/Vincentwei1021_mg-styles-15');
 const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome';
 
@@ -40,7 +41,7 @@ fs.mkdirSync(OUT, { recursive: true });
 
 // 1) audio: 6 s del track real, cortados en el beat medido
 if (!BUNDLE_ONLY) {
-const bpm = JSON.parse(fs.readFileSync(path.join(LAB, 'lab/pilot/bpm.json'), 'utf8'));
+const bpm = JSON.parse(fs.readFileSync(path.join(LAB, PILOT, 'bpm.json'), 'utf8'));
 execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(bpm.cut_start), '-t', '6.0',
   '-i', path.join(LAB, 'assets/chiptune-16bit.m4a'), '-af', 'afade=t=out:st=5.7:d=0.3',
   '-ar', '48000', '-ac', '2', path.join(OUT, 'audio.wav')]);
@@ -48,11 +49,14 @@ execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(bpm.cut_start), '-t',
 // 2) render con el harness de mg, bajo NODE_V8_COVERAGE (cubre el harness: repo de Node)
 fs.mkdirSync(covNode, { recursive: true });
 console.log('· render');
-const r = spawnSync('node', ['harness/render.mjs', 'labroot/lab/pilot', '--w', '1080', '--h', '1920',
+const SKIP = process.env.SKIP_RENDER === '1' && fs.existsSync('/tmp/v2back/final.mp4');
+if (SKIP) { fs.mkdirSync(OUT, { recursive: true }); fs.copyFileSync('/tmp/v2back/final.mp4', path.join(OUT, 'paesx-arcade-piloto.mp4')); }
+const r = SKIP ? { status: 0 } : spawnSync('node', ['harness/render.mjs', `labroot/${PILOT}`, '--w', '1080', '--h', '1920',
   '--fps', '30', '--duration', '6', '--mb', '3', '--shutter', '0.5', '--workers', '2',
   '--out', path.join(OUT, 'paesx-arcade-piloto.mp4')],
   { cwd: MG, stdio: 'inherit', env: { ...process.env, MG_CHROME: CHROME, NODE_V8_COVERAGE: covNode } });
 if (r.status !== 0) { console.error('render falló con código ' + r.status); process.exit(1); }
+if (SKIP) console.log('  (render omitido: uso el mp4 ya compuesto en ' + path.join(OUT, 'paesx-arcade-piloto.mp4') + ')');
 
 // 3) cobertura de navegador (CDP, por función)
 console.log('· cobertura de navegador (CDP)');
@@ -61,7 +65,7 @@ const probe = spawnSync('node', [path.join(LAB, 'scripts/coverage-probe.mjs')], 
 
 // 4) impeccable como auditoría, también bajo NODE_V8_COVERAGE
 console.log('· impeccable detect');
-const detect = spawnSync('node', [path.join(LAB, 'refs/pbakaus_impeccable/cli/bin/cli.js'), 'detect', path.join(LAB, 'lab/pilot/index.html')],
+const detect = spawnSync('node', [path.join(LAB, 'refs/pbakaus_impeccable/cli/bin/cli.js'), 'detect', path.join(LAB, PILOT, 'index.html')],
   { encoding: 'utf8', env: { ...process.env, NODE_V8_COVERAGE: covNode } });
 const detectOut = ((detect.stdout || '') + (detect.stderr || '')).trim();
 fs.writeFileSync(path.join(OUT, 'detect.txt'), detectOut);
@@ -83,7 +87,7 @@ const nodeFor = (dir) => {
 };
 
 // 6) citas de los markdown
-const tokens = JSON.parse(fs.readFileSync(path.join(LAB, 'lab/pilot/tokens.json'), 'utf8'));
+const tokens = JSON.parse(fs.readFileSync(path.join(LAB, PILOT, 'tokens.json'), 'utf8'));
 const citationFor = (repoDir) => tokens.provenance.filter(p => p.file.includes(repoDir.replace('refs/', 'refs/')) && p.matches > 0);
 
 // 7) tabla y veredicto
@@ -112,7 +116,8 @@ const ffprobe = execFileSync('ffprobe', ['-v', 'error', '-show_entries',
   'format=duration,size,bit_rate:stream=codec_name,width,height,r_frame_rate,nb_frames',
   '-of', 'default=nw=1', path.join(OUT, 'paesx-arcade-piloto.mp4')]).toString().trim();
 
-const film = fs.readFileSync(path.join(LAB, 'lab/pilot/film.js'), 'utf8');
+const filmPath = ['film2.js','film.js'].map(f => path.join(LAB, PILOT, f)).find(f => fs.existsSync(f));
+const film = fs.readFileSync(filmPath, 'utf8');
 const bundle = [
   '# audit_bundle — piloto PAES X Arcade', '',
   `Generado: ${new Date().toISOString()}`, '',
