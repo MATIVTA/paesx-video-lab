@@ -74,9 +74,16 @@ jobs:
             --w 540 --h 960 --fps 60 --duration 8 --mb 1 --workers 2 --noaudio \
             --out "$GITHUB_WORKSPACE/lab/bench-ae/out/raw60.mp4"
           cd "$GITHUB_WORKSPACE"
-          ffmpeg -v error -y -i lab/bench-ae/out/raw60.mp4 \
-            -vf "tmix=frames=2:weights='1 1',select='not(mod(n,2))',setpts=N/(30*TB)" -r 30 \
-            -c:v libx264 -crf 16 -preset slow -pix_fmt yuv420p lab/bench-ae/out/bench-ae.mp4
+          # Mezcla por tramo: el contador corre de 5,42 a 6,97 s y cambia de numero en cada
+          # cuadro; promediar dos valores deja las cifras superpuestas. De 5,40 a 7,00 s se
+          # toma un cuadro si y otro no, sin mezclar. Fuera de esa ventana si se mezcla.
+          MIX="tmix=frames=2:weights='1 1',select='not(mod(n,2))',setpts=N/(30*TB)"
+          SKIP="select='not(mod(n,2))',setpts=N/(30*TB)"
+          ffmpeg -v error -y -i lab/bench-ae/out/raw60.mp4 -vf "trim=0:5.4,setpts=PTS-STARTPTS,$MIX" -r 30 -c:v libx264 -crf 16 -preset veryfast -pix_fmt yuv420p lab/bench-ae/out/a.mp4
+          ffmpeg -v error -y -i lab/bench-ae/out/raw60.mp4 -vf "trim=5.4:7.0,setpts=PTS-STARTPTS,$SKIP" -r 30 -c:v libx264 -crf 16 -preset veryfast -pix_fmt yuv420p lab/bench-ae/out/b.mp4
+          ffmpeg -v error -y -i lab/bench-ae/out/raw60.mp4 -vf "trim=7.0:8.0,setpts=PTS-STARTPTS,$MIX" -r 30 -c:v libx264 -crf 16 -preset veryfast -pix_fmt yuv420p lab/bench-ae/out/c.mp4
+          printf "file 'a.mp4'\nfile 'b.mp4'\nfile 'c.mp4'\n" > lab/bench-ae/out/lista.txt
+          ffmpeg -v error -y -f concat -safe 0 -i lab/bench-ae/out/lista.txt -c copy lab/bench-ae/out/bench-ae.mp4
       - name: ffprobe del bench (540x960, 240 frames, 8 s)
         run: |
           ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate,nb_frames -of default=nw=1 lab/bench-ae/out/bench-ae.mp4
