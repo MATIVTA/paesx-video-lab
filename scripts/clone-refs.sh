@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Clona los seis repos en los commits fijados (no se versionan en este repo).
+# Clona los siete repos en los commits fijados (no se versionan en este repo).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p refs
@@ -16,5 +16,6 @@ clone https://github.com/Leonxlnx/taste-skill.git      Leonxlnx_taste-skill     
 clone https://github.com/lemomo-ai/lemo-opuscar.git    lemomo-ai_lemo-opuscar     439b98a
 clone https://github.com/Vincentwei1021/mg-styles-15.git Vincentwei1021_mg-styles-15 e57d80a
 clone https://github.com/feitangyuan/onetake.git       feitangyuan_onetake        10ca725
+clone https://github.com/Leonxlnx/earshot.git          Leonxlnx_earshot           613c867
 ln -sfn "$(pwd)" refs/Vincentwei1021_mg-styles-15/labroot
 (cd refs/Vincentwei1021_mg-styles-15 && npm install --no-audit --no-fund --silent)
