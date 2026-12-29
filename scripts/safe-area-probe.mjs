@@ -30,7 +30,9 @@ function serve(root) {
 
 const { srv, port } = await serve(ROOT);
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new',
-  args: ['--use-gl=angle', '--use-angle=gl-egl', '--no-sandbox', '--disable-gpu-watchdog', '--disable-gpu-process-crash-limit', '--enable-gpu', '--ignore-gpu-blocklist', '--font-render-hinting=none'] });
+  // El runner de CI no tiene GPU: WebGL va por SwiftShader (software, CPU). Con
+  // --use-angle=gl-egl el contexto WebGL no se crea y la pagina nunca queda lista.
+  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu-watchdog', '--disable-gpu-process-crash-limit', '--font-render-hinting=none', '--mute-audio'] });
 const page = await browser.newPage();
 await page.setViewport({ width: 540, height: 960, deviceScaleFactor: 1 });
 const errs = [];
