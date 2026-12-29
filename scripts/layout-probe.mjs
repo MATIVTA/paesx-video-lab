@@ -12,7 +12,8 @@ const MG = path.join(LAB, 'refs/Vincentwei1021_mg-styles-15');
 const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome';
 const PILOT = process.env.PILOT || 'lab/pilot-v2';
 const args = process.argv.slice(2);
-const times = (args.find((a) => /^[\d.,]+$/.test(a)) || '0.20,1.20,2.20,3.20,4.40,5.70').split(',').map(Number);
+const allFrames = args.includes('--all');
+const times = allFrames ? Array.from({ length: 180 }, (_, i) => i / 30) : (args.find((a) => /^[\d.,]+$/.test(a)) || '0.20,1.20,2.20,3.20,4.40,5.70').split(',').map(Number);
 const outIdx = args.indexOf('--json');
 const outFile = outIdx >= 0 ? args[outIdx + 1] : null;
 
@@ -56,6 +57,12 @@ for (const t of times) {
     out.marked = window.__marked || null;
     out.ring = window.__target || null;
     out.row = window.__row || null;
+    out.instances = {};
+    for (const id of ['hud', 'card', 'lab', 'cta']) {
+      const el = document.getElementById(id);
+      const live = [...el.querySelectorAll('iframe, canvas')].filter((e) => +getComputedStyle(e).opacity > 0 && e.getBoundingClientRect().width > 0).length;
+      out.instances[id] = { iframes: el.querySelectorAll('iframe').length, vivos: live, opacidad: +getComputedStyle(el).opacity };
+    }
     return out;
   }, t);
   // las filas viven dentro del iframe: se pasan a coordenadas de escena

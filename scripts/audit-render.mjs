@@ -51,12 +51,11 @@ fs.mkdirSync(covNode, { recursive: true });
 console.log('· render');
 const SKIP = process.env.SKIP_RENDER === '1' && fs.existsSync('/tmp/v2back/final.mp4');
 if (SKIP) { fs.mkdirSync(OUT, { recursive: true }); fs.copyFileSync('/tmp/v2back/final.mp4', path.join(OUT, 'paesx-arcade-piloto.mp4')); }
-// Regla del repo (AGENTS.md): todo piloto en 540x960 a 30 fps. El master aprobado usa
-// PILOT_W=1080 y PILOT_H=1920.
+// Regla del repo (AGENTS.md): piloto en 540x960. El master aprobado usa PILOT_W=1080 y PILOT_H=1920.
 const W = process.env.PILOT_W || '540';
 const H = process.env.PILOT_H || '960';
 const r = SKIP ? { status: 0 } : spawnSync('node', ['harness/render.mjs', `labroot/${PILOT}`, '--w', W, '--h', H,
-  '--fps', '30', '--duration', '6', '--mb', '3', '--shutter', '0.5', '--workers', '2',
+  '--fps', '30', '--duration', '6', '--mb', '1', '--workers', '2',
   '--out', path.join(OUT, 'paesx-arcade-piloto.mp4')],
   { cwd: MG, stdio: 'inherit', env: { ...process.env, MG_CHROME: CHROME, NODE_V8_COVERAGE: covNode } });
 if (r.status !== 0) { console.error('render falló con código ' + r.status); process.exit(1); }
