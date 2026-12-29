@@ -13,6 +13,6 @@ clone() {
   fi
 }
 export -f clone
-printf '%s\n' pbakaus/impeccable emilkowalski/skills Leonxlnx/taste-skill lemomo-ai/lemo-opuscar Vincentwei1021/mg-styles-15 feitangyuan/onetake \
+printf '%s\n' pbakaus/impeccable emilkowalski/skills Leonxlnx/taste-skill lemomo-ai/lemo-opuscar Vincentwei1021/mg-styles-15 feitangyuan/onetake Leonxlnx/earshot Vincentwei1021/video-shotcraft GovinduSasanka/opus-motion-library patch-gg/pixelfx \
   | xargs -P 6 -I{} bash -c 'clone "$@"' _ {}
 echo ALLDONE

@@ -38,6 +38,7 @@ await browser.close(); srv.close();
 const repos = {
   'lemomo-ai_lemo-opuscar': /\/refs\/lemomo-ai_lemo-opuscar\//,
   'feitangyuan_onetake': /\/refs\/feitangyuan_onetake\//,
+  'patch-gg_pixelfx': /\/refs\/patch-gg_pixelfx\//,
   'Vincentwei1021_mg-styles-15': /\/refs\/Vincentwei1021_mg-styles-15\//,
   'emilkowalski_skills': /\/refs\/emilkowalski_skills\//,
   'Leonxlnx_taste-skill': /\/refs\/Leonxlnx_taste-skill\//,

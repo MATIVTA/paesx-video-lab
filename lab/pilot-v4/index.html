@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>PAES X Arcade — piloto v4</title>
+<style>
+  /* Ningun color literal: todo sale de tokens.json y se aplica en runtime. */
+  html,body{margin:0;background:var(--c-bg);overflow:hidden}
+  #stage{position:relative;width:1080px;height:1920px;overflow:hidden;background:var(--c-bg);
+         transform-origin:0 0;transform:scale(var(--k,1))}
+  #film{position:absolute;inset:0;width:1080px;height:1920px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="film" width="1080" height="1920"></canvas>
+</div>
+<script>document.documentElement.style.setProperty('--k', String(Math.min(1, window.innerWidth / 1080)));</script>
+<script type="importmap">{"imports":{"three":"/labroot/refs/Vincentwei1021_mg-styles-15/node_modules/three/build/three.module.js"}}</script>
+<script type="module" src="./film4.js"></script>
+</body>
+</html>

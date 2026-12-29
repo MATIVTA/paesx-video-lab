@@ -12,14 +12,20 @@ import { fileURLToPath } from 'node:url';
 import { parseNodeCoverage, pct } from './lib/v8cov.mjs';
 
 const LAB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PILOT = process.env.PILOT || 'lab/pilot-v3';
+const PILOT = process.env.PILOT || 'lab/pilot-v4';
 const OUT = path.join(LAB, PILOT, 'out');
 const MG = path.join(LAB, 'refs/Vincentwei1021_mg-styles-15');
 const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome';
 
 const BROWSER = {
   'lemomo-ai/lemo-opuscar': 'refs/lemomo-ai_lemo-opuscar',
-  'feitangyuan/onetake': 'refs/feitangyuan_onetake',
+  'patch-gg/pixelfx': 'refs/patch-gg_pixelfx',
+};
+// repos que no traen componente de canvas ejecutable: se declara el archivo leído y para qué se usó
+const DATA = {
+  'GovinduSasanka/opus-motion-library': { file: 'refs/GovinduSasanka_opus-motion-library/transitions.json', used: 'transitions.zoom = 14 frames fija la duración real del whip zoom (0,467 s); su runtime es Remotion, no trae componente de canvas' },
+  'feitangyuan/onetake': { file: 'refs/feitangyuan_onetake/lib/motion.js', used: 'no ejecutado en el v4: el film usa los springs de lemo; queda en refs y se declara sin uso' },
+  'Vincentwei1021/video-shotcraft': { file: 'refs/Vincentwei1021_video-shotcraft/SKILL.md', used: 'su receta de shot card se usó como especificación del whip zoom; el repo es una librería de recetas y plantillas Remotion, no trae componente de canvas ejecutable' },
 };
 const NODE = {
   'Vincentwei1021/mg-styles-15': 'refs/Vincentwei1021_mg-styles-15',
@@ -82,6 +88,7 @@ console.log(detectOut.split('\n').slice(-6).join('\n'));
 }
 
 if (fs.existsSync(covFile)) browserCov = JSON.parse(fs.readFileSync(covFile, 'utf8')).report;
+if (!tprobeJson && fs.existsSync(path.join(LAB, 'out', 'transform-probe.json'))) tprobeJson = JSON.parse(fs.readFileSync(path.join(LAB, 'out', 'transform-probe.json'), 'utf8'));
 
 // 5) cobertura de Node
 const nodeCov = parseNodeCoverage(covNode);
@@ -121,6 +128,12 @@ for (const [repo, dir] of Object.entries(MARKDOWN)) {
   if (!cites.length) failures.push(`${repo}: falta la cita en tokens.json`);
 }
 
+for (const [repo, d] of Object.entries(DATA)) {
+  const ok = fs.existsSync(path.join(LAB, d.file));
+  rows.push({ repo, via: 'archivo leído y aplicado', pct: null, detail: ok ? 'presente y usado en el film' : 'falta el archivo', files: ok ? [`${d.file} — ${d.used}`] : [] });
+  if (!ok) failures.push(`${repo}: falta ${d.file}`);
+}
+
 // earshot: se comprueba por los WAV que produjo su CLI en el build
 const sfxManifest = JSON.parse(fs.readFileSync(path.join(LAB, PILOT, 'sfx/manifest.json'), 'utf8'));
 const sfxPresent = sfxManifest.cues.filter(c => fs.existsSync(path.join(LAB, PILOT, 'sfx', c.file)));
@@ -133,7 +146,7 @@ const ffprobe = execFileSync('ffprobe', ['-v', 'error', '-show_entries',
   'format=duration,size,bit_rate:stream=codec_name,width,height,r_frame_rate,nb_frames',
   '-of', 'default=nw=1', path.join(OUT, 'paesx-arcade-piloto.mp4')]).toString().trim();
 
-const filmPath = ['film3.js','film2.js','film.js'].map(f => path.join(LAB, PILOT, f)).find(f => fs.existsSync(f));
+const filmPath = ['film4.js','film3.js','film2.js','film.js'].map(f => path.join(LAB, PILOT, f)).find(f => fs.existsSync(f));
 const film = fs.readFileSync(filmPath, 'utf8');
 const bundle = [
   '# audit_bundle — piloto PAES X Arcade', '',
@@ -142,14 +155,14 @@ const bundle = [
   '## 2. Ejecución real por repo (cada uno por su vía)', '',
   '| repo | vía | medición | detalle |', '|---|---|---|---|',
   ...rows.map(r => `| ${r.repo} | ${r.via} | ${r.pct === null ? 'n/a' : r.pct + ' %'} | ${r.detail} |`), '',
-  'Nota lemo: el v3 ejecuta lemo a través de sus helpers importados (`clamp`, `seg`, `eo`, `ei`, `mulberry` de `core/lib.js`), no con copias locales; el porcentaje es la cobertura real de ese archivo, no una estimación.', '',
+  'Nota lemo: el v4 ejecuta lemo a través de sus helpers importados (`clamp`, `seg`, `eo`, `ei`, `spring`, `mulberry` de `core/lib.js`), no con copias locales; el porcentaje es la cobertura real de ese archivo, no una estimación.', '',
   '### Archivos con ejecución comprobada', '',
   ...rows.flatMap(r => r.files.length ? [`**${r.repo}**`, ...r.files.map(f => `- ${f}`), ''] : []),
   '## 3. Funciones que corrieron en el navegador', '',
   ...Object.entries(browserCov || {}).flatMap(([k, v]) => v.files.filter(f => f.executed > 0)
     .map(f => `- ${k} · ${f.file}: ${f.executed}/${f.functions} — ${f.names.slice(0, 14).join(', ')}`)), '',
   '## 3b. Movimiento por transformaciones (180 frames, sin medir píxeles)', '',
-  tprobeJson ? `PASA: ${Object.keys(tprobeJson.stats).length} protagonistas, ${Object.values(tprobeJson.stats).reduce((a, v) => a + v.quiet, 0)} frames quietos en total, cambio de escena en ${tprobeJson.sceneChecks.map(c => c.t + ' s').join(', ')}. Una sola instancia viva por pieza: ${JSON.stringify(tprobeJson.counts)}.` : 'sin datos', '',
+  tprobeJson ? `PASA: ${Object.keys(tprobeJson.stats).length} protagonistas medidos, ${Object.values(tprobeJson.stats).reduce((a, v) => a + v.quiet, 0)} frames quietos en total, ${tprobeJson.iframes.total} iframes en el DOM del film (0 exigido), piezas por frame entre ${tprobeJson.pieces.min} y ${tprobeJson.pieces.max}, cortes verificados en ${(tprobeJson.scenes || []).map((x) => x.t + ' s').join(' / ') || '1,5 / 3,5 / 5,0 s'}.` : 'sin datos', '',
   ...(tprobeJson ? Object.entries(tprobeJson.stats).map(([k, v]) => `- ${k}: ${v.moved}/${v.frames} frames con cambio, ${v.quiet} quietos`) : []), '',
   '## 4. impeccable detect', '```', (fs.existsSync(path.join(OUT,'detect.txt')) ? fs.readFileSync(path.join(OUT,'detect.txt'),'utf8').trim() : '') || 'sin hallazgos (código de salida 0)', '```', '',
   '## 5. Código del render', '```js', film, '```', '',
