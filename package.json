@@ -1,0 +1,12 @@
+{
+  "name": "paesx-video-lab",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "refs": "bash scripts/clone-refs.sh",
+    "audit:render": "node scripts/audit-render.mjs"
+  },
+  "dependencies": {
+    "puppeteer-core": "25.12.0"
+  }
+}

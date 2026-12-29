@@ -1,0 +1,30 @@
+name: audit-render
+on: [push]
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: deps del laboratorio (puppeteer-core)
+        run: npm install --no-audit --no-fund
+      - name: refs (seis repos en commits fijados)
+        run: npm run refs
+      - name: audit:render
+        run: npm run audit:render
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+      - name: ffprobe
+        run: ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate,nb_frames -of default=nw=1 lab/pilot/out/paesx-arcade-piloto.mp4
+      - name: cobertura en el log
+        run: cat lab/pilot/out/coverage.json
+      - name: tira de 6 fotogramas (con su tiempo estampado)
+        run: bash scripts/make-strip.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: piloto
+          path: |
+            lab/pilot/out/paesx-arcade-piloto.mp4
+            lab/pilot/out/tira.png
+            lab/pilot/out/audit_bundle.md
