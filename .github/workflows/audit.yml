@@ -22,8 +22,15 @@ jobs:
         env:
           CHROME_PATH: /usr/bin/google-chrome
           PILOT: lab/pilot-v2
-      - name: ffprobe
-        run: ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate,nb_frames -of default=nw=1 lab/pilot-v2/out/paesx-arcade-piloto.mp4
+          # El piloto sale liviano: 540x960 y menos de 2 MB. El render final usa
+          # PILOT_W=1080 y PILOT_H=1920, y solo despues de que el piloto este aprobado.
+          PILOT_W: '540'
+          PILOT_H: '960'
+      - name: ffprobe del piloto (540x960, 180 frames, 6 s, tope 2 MB)
+        run: node scripts/check-pilot.mjs lab/pilot-v2/out/paesx-arcade-piloto.mp4
+        env:
+          PILOT_RES: 540x960
+          PILOT_MB_MAX: '2'
       - name: cobertura en el log
         run: cat lab/pilot-v2/out/coverage.json
       - name: tira de 6 fotogramas (con su tiempo estampado)

@@ -51,7 +51,11 @@ fs.mkdirSync(covNode, { recursive: true });
 console.log('· render');
 const SKIP = process.env.SKIP_RENDER === '1' && fs.existsSync('/tmp/v2back/final.mp4');
 if (SKIP) { fs.mkdirSync(OUT, { recursive: true }); fs.copyFileSync('/tmp/v2back/final.mp4', path.join(OUT, 'paesx-arcade-piloto.mp4')); }
-const r = SKIP ? { status: 0 } : spawnSync('node', ['harness/render.mjs', `labroot/${PILOT}`, '--w', '1080', '--h', '1920',
+// El piloto se renderiza liviano: 540x960 y menos de 2 MB. El 1080x1920 queda para el
+// render final, despues de que el piloto este aprobado (PILOT_W/PILOT_H).
+const W = process.env.PILOT_W || '540';
+const H = process.env.PILOT_H || '960';
+const r = SKIP ? { status: 0 } : spawnSync('node', ['harness/render.mjs', `labroot/${PILOT}`, '--w', W, '--h', H,
   '--fps', '30', '--duration', '6', '--mb', '3', '--shutter', '0.5', '--workers', '2',
   '--out', path.join(OUT, 'paesx-arcade-piloto.mp4')],
   { cwd: MG, stdio: 'inherit', env: { ...process.env, MG_CHROME: CHROME, NODE_V8_COVERAGE: covNode } });
