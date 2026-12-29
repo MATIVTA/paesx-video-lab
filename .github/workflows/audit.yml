@@ -56,11 +56,17 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
+      - name: mesa por software (WebGL sin GPU)
+        run: sudo apt-get install -y libgl1-mesa-dri libegl1
       - name: margenes seguros de TikTok y Reels (240 frames)
         run: node scripts/safe-area-probe.mjs
         env:
           PROBE_PAGE: /lab/bench-ae/
       - name: render del bench (8 s, 540x960, 60 fps capturados)
+        env:
+          # El runner no tiene GPU: EGL por software (Mesa llvmpipe) para que WebGL exista.
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          GALLIUM_DRIVER: llvmpipe
         run: |
           mkdir -p lab/bench-ae/out
           cd refs/Vincentwei1021_mg-styles-15
