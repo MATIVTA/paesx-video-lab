@@ -9,7 +9,8 @@ import puppeteer from 'puppeteer-core';
 const LAB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ROOT = path.join(LAB, 'refs/Vincentwei1021_mg-styles-15');   // igual que el harness: sirve desde el repo de mg
 const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome';
-const OUT = path.join(LAB, 'lab/pilot/out/coverage.json');
+const PILOT = process.env.PILOT || 'lab/pilot';   // mismo selector que audit-render.mjs
+const OUT = path.join(LAB, PILOT, 'out/coverage.json');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json',
   '.png': 'image/png', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.wav': 'audio/wav', '.css': 'text/css' };
 
@@ -29,7 +30,7 @@ page.on('error', e => console.error('PAGE CRASH: ' + e.message));
 page.on('pageerror', e => console.error('PAGE ERROR: ' + e.message));
 await page.setViewport({ width: 1080, height: 1920, deviceScaleFactor: 1 });
 await page.coverage.startJSCoverage({ resetOnNavigation: false, reportAnonymousScripts: false, includeRawScriptCoverage: true });
-await page.goto(`http://127.0.0.1:${port}/labroot/lab/pilot/index.html`, { waitUntil: 'load', timeout: 120000 });
+await page.goto(`http://127.0.0.1:${port}/labroot/${PILOT}/index.html`, { waitUntil: 'load', timeout: 120000 });
 await page.waitForFunction('window.__ready === true', { timeout: 120000, polling: 100 });
 for (let f = 0; f < 180; f += 3) { try { await page.evaluate((t) => window.renderAt(t), f / 30); } catch (e) { console.error('frame ' + f + ': ' + e.message); break; } }
 const cov = await page.coverage.stopJSCoverage();
