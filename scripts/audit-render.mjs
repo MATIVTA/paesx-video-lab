@@ -51,8 +51,8 @@ fs.mkdirSync(covNode, { recursive: true });
 console.log('· render');
 const SKIP = process.env.SKIP_RENDER === '1' && fs.existsSync('/tmp/v2back/final.mp4');
 if (SKIP) { fs.mkdirSync(OUT, { recursive: true }); fs.copyFileSync('/tmp/v2back/final.mp4', path.join(OUT, 'paesx-arcade-piloto.mp4')); }
-// El piloto se renderiza liviano: 540x960 y menos de 2 MB. El 1080x1920 queda para el
-// render final, despues de que el piloto este aprobado (PILOT_W/PILOT_H).
+// Regla del repo (AGENTS.md): todo piloto en 540x960 a 30 fps. El master aprobado usa
+// PILOT_W=1080 y PILOT_H=1920.
 const W = process.env.PILOT_W || '540';
 const H = process.env.PILOT_H || '960';
 const r = SKIP ? { status: 0 } : spawnSync('node', ['harness/render.mjs', `labroot/${PILOT}`, '--w', W, '--h', H,

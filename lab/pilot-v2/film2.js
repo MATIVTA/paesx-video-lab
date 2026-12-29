@@ -32,10 +32,29 @@ try {
   const st = frames.cta.contentDocument.createElement('style');
   st.textContent = 'html,body{height:100%;margin:0;display:flex;align-items:center;justify-content:center}';
   frames.cta.contentDocument.head.appendChild(st);
+  frames.cta.style.visibility = 'hidden';   // el CTA se pinta entero en la capa FX
+  const cd = frames.cta.contentDocument;
+  cd.body.style.position = 'relative';
+  const btn = cd.querySelector('button') || cd.querySelector('[class*="cta"]') || cd.querySelector('[class*="btn"]') || cd.body.firstElementChild;
+  if (btn) {
+    const r0 = btn.getBoundingClientRect();
+    const under = cd.createElement('div');
+    void r0;
+    btn.style.setProperty('visibility', 'hidden');
+    btn.style.setProperty('background', 'transparent', 'important');
+    btn.style.setProperty('background-image', 'none', 'important');
+    btn.style.setProperty('box-shadow', 'none', 'important');
+    btn.style.setProperty('border', '0', 'important');
+    btn.style.position = 'relative';
+    btn.style.zIndex = '1';
+  }
+  const st2 = frames.cta.contentDocument.createElement('style');
+  st2.textContent = `button,[class*="cta"],[class*="btn"],[class*="boton"]{background-image:none !important;background:${hex('orange')} !important;background-color:${hex('orange')} !important;border-color:${hex('orange')} !important}`;
+  frames.cta.contentDocument.head.appendChild(st2);
 } catch (e) { console.warn('cta style', e.message); }
 
 const CARD_IN = b(1.6), CARD_READY = b(3), CLICK = b(6), OK = b(6) + 0.12, PULSE = b(7), LAB_IN = b(7) + 0.16, SWEEP = b(8);
-const TARGET = { x: 540, y: 730 };            // la alternativa que se toca
+const TARGET = { x: 540, y: 750, w: 600, h: 112, rx: 240, ry: 694 };            // la alternativa que se toca
 
 let logged = false;
 function logOnce() {
@@ -43,48 +62,94 @@ function logOnce() {
   console.log(`[lab-v2] BPM=${BPM} beat=${B.toFixed(4)} paleta=${Object.keys(P).join(',')} OM=${OM.version}`);
 }
 
-const ptsOf = (v) => { try { const el = hudDoc.querySelector('[data-hud="pts"]'); if (el) el.textContent = `${Math.round(v)} PTS`; } catch {} };
+const ptsOf = (v) => { try { const d = frames.hud.contentDocument; if (!d) return; d.querySelectorAll('[data-hud="pts"]').forEach(el => { el.textContent = `${Math.round(v)} PTS`; }); } catch {} };
 
+
+// la alternativa B se mide en el DOM del mockup: nada de coordenadas a mano
+let CTA_BTN = null;
+function ctaRect() {
+  try {
+    const d = frames.cta.contentDocument; if (!d) return null;
+    if (!CTA_BTN) CTA_BTN = d.querySelector('button') || d.querySelector('[class*="cta"]') || d.body.firstElementChild;
+    if (!CTA_BTN) return null;
+    const r = CTA_BTN.getBoundingClientRect(), ir = frames.cta.getBoundingClientRect();
+    const st = document.getElementById('stage').getBoundingClientRect();
+    const ks = st.width / 1080;
+    const k = ir.width / 390 / ks;
+    const z = 1 + 0.10 * clamp(OM.spring(tGlobal - SWEEP - 0.02, 0.5, 14), 0, 1);
+    const x0 = (ir.left - st.left) / ks + r.left * k, y0 = (ir.top - st.top) / ks + r.top * k, w = r.width * k, h = r.height * k;
+    const cx = 540, cy = (ir.top - st.top) / ks + ir.height / 2 / ks;
+    return { x: cx + (x0 - cx) * z, y: cy + (y0 - cy) * z, w: w * z, h: h * z };
+  } catch (e) { return null; }
+}
+
+function measureTarget() {
+  try {
+    const ifr = frames.card, d = ifr.contentDocument; if (!d) return;
+    const row = d.querySelector('.correct') || d.querySelector('[data-correct]');
+    if (!row) return;
+    const r = row.getBoundingClientRect(), ir = ifr.getBoundingClientRect();
+    const st = document.getElementById('stage').getBoundingClientRect();
+    const ks = st.width / 1080;
+    const k = ir.width / 390 / ks;
+    TARGET.rx = (ir.left - st.left) / ks + r.left * k;
+    TARGET.ry = (ir.top - st.top) / ks + r.top * k;
+    TARGET.w = r.width * k;
+    TARGET.h = r.height * k;
+    TARGET.x = TARGET.rx + TARGET.w / 2;
+    TARGET.y = TARGET.ry + TARGET.h / 2;
+    window.__marked = { text: (row.textContent || '').trim().slice(0, 24), cls: String(row.className || '') };
+    window.__target = { x: +TARGET.rx.toFixed(1), y: +TARGET.ry.toFixed(1), w: +TARGET.w.toFixed(1), h: +TARGET.h.toFixed(1) };
+    window.__row = { x: +(ir.left + r.left * k).toFixed(1), y: +(ir.top + r.top * k).toFixed(1), w: +(r.width * k).toFixed(1), h: +(r.height * k).toFixed(1) };
+  } catch (e) {}
+}
+
+window.addEventListener('error', (e) => console.log('[lab-v2] ERROR', e.message, 'line', e.lineno));
+
+let tGlobal = 0;
 function renderAt(t) {
+  tGlobal = t;
   logOnce();
   const f = Math.round(t * FPS);
 
-  // ── foco de cámara: el punto de acción queda centrado y crece a 1,30× ──────
-  const zoomIn = OM.spring(t - CARD_READY, 0.55, 9);        // inercia al entrar al foco
-  const zoomOut = seg(t, LAB_IN, LAB_IN + 0.35);
-  const zoom = 1 + 0.30 * clamp(zoomIn, 0, 1.12) * (1 - eo(zoomOut));
+  // ── encuadre fijo 1080x1920 con margenes de 72: el layout no se mueve, la camara si ──
   const sweep = OM.ease.expoIn(seg(t, SWEEP, SWEEP + 0.28));
-  world.style.transformOrigin = `${TARGET.x}px ${TARGET.y}px`;
-  world.style.transform = `scale(${zoom})`;
-
-  // ── HUD: entrada explosiva + contador al beat ─────────────────────────────
-  const hudK = OM.spring(t + 0.10, 0.5, 7);   // arranca ya dentro: el frame 0 no sale negro
-  hud.style.opacity = String(clamp(hudK * 1.4, 0, 1) * (1 - sweep));
-  const hero = 1 + (1 - clamp(hudK, 0, 1)) * 1.35;
-  hud.style.transform = `translate3d(${Math.sin(t * 2.1) * 6 - 1200 * sweep}px, ${(1 - hudK) * 240 + Math.sin(t * 1.7) * 5}px, -60) scale(${hero})`;
-
+  const hudK = OM.spring(t + 0.10, 0.5, 7);
   const counterK = eo(seg(t, 0.18, b(2)));
+  const cardK = OM.spring(t + 0.18, 0.5, 15);   // las cuatro piezas viven desde el frame 0
+  const labK = OM.spring(t + 0.20, 0.48, 14);
+  const ctaK = OM.spring(t - SWEEP - 0.02, 0.42, 26);
+  const zoomCard = 1 + 0.10 * clamp(OM.spring(t - CARD_IN, 0.6, 9), 0, 1);
+  const zoomLab = 1 + 0.10 * clamp(OM.spring(t - LAB_IN, 0.55, 10), 0, 1);
+  const zoomCta = 1 + 0.10 * clamp(OM.spring(t - SWEEP - 0.02, 0.5, 14), 0, 1);
+  const fadeOut = eo(seg(t, SWEEP, SWEEP + 0.22));
+
+  // camara: deriva continua y golpe corto en cada beat
+  let shake = 0;
+  for (let n = 0; n <= Math.floor(DURATION / B); n++) {
+    const d = t - b(n);
+    if (d >= 0) shake += Math.exp(-d * 16) * Math.sin(d * 26) * 3.5;
+  }
+  const driftX = Math.sin(t * 0.9) * 10 + Math.cos(t * 1.7) * 3 + shake;
+  const driftY = Math.cos(t * 0.7) * 8 + Math.sin(t * 1.3) * 3 + shake * 0.6;
+  const push = 1 + 0.075 * (t / DURATION) + 0.035 * (1 - Math.exp(-Math.max(0, t - b(Math.floor(t / B))) * 9));
+  world.style.transform = `translate3d(${driftX.toFixed(2)}px, ${driftY.toFixed(2)}px, 0) scale(${push.toFixed(4)})`;
+
+  hud.style.opacity = String(clamp(hudK * 1.4, 0, 1));
+  hud.style.transform = `translate3d(0, ${(Math.sin(t * 2.3) * 3).toFixed(2)}px, 0) scale(${(1 + 0.012 * Math.sin(t * 3.1)).toFixed(4)})`;
   ptsOf(1000 * counterK);
 
-  // ── card-pregunta: entra desde el fondo en 3D y sale al llegar el lab ─────
-  const cardK = OM.spring(t - CARD_IN, 0.5, 15);
-  const cardOut = eo(seg(t, LAB_IN, LAB_IN + 0.42));
-  card.style.opacity = String(clamp(cardK, 0, 1) * (1 - cardOut) * (1 - sweep));
-  card.style.transform =
-    `translate3d(${-260 * cardOut - 1200 * sweep}px, ${(1 - cardK) * 160}px, ${(1 - cardK) * -720 - cardOut * 260 - 140}px) ` +
-    `rotateY(${(1 - cardK) * 16 + cardOut * 12}deg) rotateX(${(1 - cardK) * -6}deg)`;
+  card.style.opacity = String(clamp(cardK, 0, 1));
+  const settle = Math.exp(-Math.max(0, t - CLICK) * 4) * Math.sin(Math.max(0, t - CLICK) * 26) * 0.6;
+  card.style.transform = `translateZ(${(1 - clamp(cardK, 0, 1)) * -180}px) scale(${zoomCard}) rotate(${(Math.sin(t * 2.1) * 0.18 + settle).toFixed(3)}deg)`;
 
-  // ── lab-circuito: entra desde más atrás, más profundo ─────────────────────
-  const labK = OM.spring(t - LAB_IN, 0.48, 14);
-  lab.style.opacity = String(clamp(labK, 0, 1) * (1 - sweep));
-  lab.style.transform =
-    `translate3d(${(1 - labK) * 300 - 1200 * sweep}px, ${Math.sin(t * 1.9) * 7}px, ${(1 - labK) * -900 + 160}px) ` +
-    `rotateY(${(1 - labK) * -18}deg) rotateX(${(1 - labK) * 8}deg)`;
+  lab.style.opacity = String(clamp(labK, 0, 1));
+  lab.style.transform = `translateZ(${(1 - clamp(labK, 0, 1)) * -220}px) scale(${(zoomLab * (1 + 0.008 * Math.sin(t * 4.3))).toFixed(4)})`;
 
-  // ── CTA: entra en el barrido, con sobreimpulso ────────────────────────────
-  const ctaK = OM.spring(t - SWEEP - 0.02, 0.42, 26);
   cta.style.opacity = String(clamp(ctaK * 1.5, 0, 1));
-  cta.style.transform = `translate3d(${900 * (1 - clamp(ctaK, 0, 1))}px, ${(1 - ctaK) * 120}px, 40) scale(${0.86 + 0.14 * ctaK})`;
+  cta.style.transform = `translateZ(${(1 - clamp(ctaK, 0, 1)) * -160}px) scale(${(zoomCta * (1 + 0.006 * Math.sin(t * 5.1))).toFixed(4)})`;
+
+  measureTarget();
 
   // ── cursor humanizado con estela ─────────────────────────────────────────
   const knots = [[b(3) + 0.05, 980, 1720], [b(4), 760, 1500], [b(5), 600, 1300], [CLICK, TARGET.x, TARGET.y], [PULSE, TARGET.x + 24, TARGET.y - 10], [DURATION, TARGET.x + 60, TARGET.y - 40]];
@@ -96,25 +161,36 @@ function renderAt(t) {
   // frame 0 nunca negro: el golpe de apertura ya esta en pantalla
   const openK = 1 - clamp(seg(t, 0, 0.16), 0, 1);
   ctx.fillStyle = alpha('cyan', 0.55 * openK);
-  ctx.fillRect(0, 0, W, H);
+  ctx.fillRect(72, 240, 936, 1440);   // inset: los bordes del cuadro quedan limpios
   const barK = 1 - clamp(seg(t, 0, 0.34), 0, 1);
   ctx.fillStyle = alpha('cyan', 0.9 * barK);
   ctx.fillRect(0, 940, W, 40 * barK + 4);
 
-  // flash cian al golpe del beat 2 (contador)
-  const flash = Math.exp(-Math.max(0, t - b(2)) * 14) * (t >= b(2) ? 1 : 0);
-  if (flash > 0.01) { ctx.fillStyle = alpha('cyan', 0.22 * flash); ctx.fillRect(0, 0, W, H); }
+  // golpe visible en cada beat
+  let beatFlash = 0;
+  for (let n = 0; n <= Math.floor(DURATION / B); n++) {
+    const d = t - b(n);
+    if (d >= 0) beatFlash += Math.exp(-d * 16);
+  }
+  if (beatFlash > 0.01) {
+    ctx.fillStyle = alpha('cyan', Math.min(0.16, 0.05 * beatFlash));
+    ctx.fillRect(0, 0, W, H);
+  }
 
   // acierto: verde semántico + pulso naranja
-  const okK = clamp(seg(t, OK, OK + 0.16), 0, 1) * (1 - seg(t, LAB_IN, LAB_IN + 0.2));
+  const okK = clamp(seg(t, CLICK + 0.02, CLICK + 0.14), 0, 1) * (1 - seg(t, SWEEP + 0.06, SWEEP + 0.24));
   if (okK > 0.01) {
-    ctx.strokeStyle = alpha('success', 0.9 * okK);
-    ctx.lineWidth = 8;
+    ctx.globalAlpha = okK;
+    ctx.strokeStyle = hex('success');
+    ctx.lineWidth = 10;
     ctx.beginPath();
-    ctx.roundRect(TARGET.x - 300, TARGET.y - 54, 600, 108, 18);
+    ctx.roundRect(TARGET.rx, TARGET.ry, TARGET.w, TARGET.h, 20);
     ctx.stroke();
-    ctx.fillStyle = alpha('success', 0.18 * okK);
+    ctx.fillStyle = hex('success');
+    ctx.beginPath();
+    ctx.roundRect(TARGET.rx + TARGET.w - 90, TARGET.y - 30, 60, 60, 14);
     ctx.fill();
+    ctx.globalAlpha = 1;
   }
   const pulseK = seg(t, PULSE, PULSE + 0.7);
   if (pulseK > 0 && pulseK < 1) {
@@ -128,11 +204,13 @@ function renderAt(t) {
   // clic: onda corta
   const rip = seg(t, CLICK, CLICK + 0.42);
   if (rip > 0 && rip < 1) {
-    ctx.strokeStyle = alpha('cyan', 0.8 * (1 - rip));
-    ctx.lineWidth = 5;
+    ctx.strokeStyle = hex('cyan');
+    ctx.globalAlpha = 1 - rip;
+    ctx.lineWidth = 12;
     ctx.beginPath();
     ctx.arc(TARGET.x, TARGET.y, 12 + 120 * OM.ease.expoOut(rip), 0, Math.PI * 2);
     ctx.stroke();
+    ctx.globalAlpha = 1;
   }
 
   // estela del cursor (6 fantasmas hacia atrás)
@@ -151,8 +229,8 @@ function renderAt(t) {
 
   // grano determinista y líneas
   const rnd = mulberry(2000 + f);
-  ctx.fillStyle = alpha('fg', 0.022);
-  for (let i = 0; i < 2200; i++) ctx.fillRect(Math.floor(rnd() * W), Math.floor(rnd() * H), 2, 2);
+  ctx.fillStyle = alpha('fg', 0.05);
+  for (let i = 0; i < 8000; i++) ctx.fillRect(Math.floor(rnd() * W), Math.floor(rnd() * H), 4, 4);
   ctx.fillStyle = alpha('bg', 0.10);
   for (let y = 0; y < H; y += 4) ctx.fillRect(0, y, W, 1);
 
@@ -162,6 +240,54 @@ function renderAt(t) {
   vg.addColorStop(1, alpha('bg', 0.5));
   ctx.fillStyle = vg;
   ctx.fillRect(0, 0, W, H);
+
+  // luz que recorre el cuadro: da movimiento de estructura, no de ruido
+  const gx = 540 + 330 * Math.sin(t * 0.9);
+  const gy = 900 + 430 * Math.cos(t * 0.75);
+  const gl = ctx.createRadialGradient(gx, gy, 60, gx, gy, 820);
+  gl.addColorStop(0, alpha('cyan', 0.11));
+  gl.addColorStop(1, alpha('cyan', 0));
+  ctx.fillStyle = gl;
+  ctx.fillRect(0, 0, W, H);
+
+  // barrido de luz que cruza el cuadro en cada beat
+  const sweepY = ((t / B) % 1) * (H + 300) - 150;
+  const sg = ctx.createLinearGradient(0, sweepY - 140, 0, sweepY + 140);
+  sg.addColorStop(0, alpha('fg', 0));
+  sg.addColorStop(0.5, alpha('fg', 0.05));
+  sg.addColorStop(1, alpha('fg', 0));
+  ctx.fillStyle = sg;
+  ctx.fillRect(0, sweepY - 140, W, 280);
+
+  // riel cian del HUD: progreso del contador, alineado al ancho de la card
+  const barW = 700 * clamp(counterK, 0, 1);
+  ctx.globalAlpha = 0.28;
+  ctx.fillStyle = hex('cyan');
+  ctx.fillRect(190, 204, 700, 6);
+  ctx.globalAlpha = 1;
+  if (barW > 1) { ctx.fillStyle = hex('cyan'); ctx.fillRect(190, 204, barW, 6); }
+
+
+  // CTA pintado desde tokens en la capa FX, encima del iframe, texto incluido
+  const cr = ctaRect();
+  if (cr && ctaK > 0.01) {
+    ctx.globalAlpha = clamp(ctaK * 1.5, 0, 1);
+    ctx.fillStyle = hex('orange');
+    ctx.beginPath();
+    ctx.roundRect(cr.x, cr.y, cr.w, cr.h, 20);
+    ctx.fill();
+    ctx.fillStyle = hex('bg');
+    let fs = Math.round(cr.h * 0.44);
+    ctx.font = `bold ${fs}px system-ui, -apple-system, Arial, sans-serif`;
+    while (ctx.measureText('JUEGA AHORA').width > cr.w * 0.86 && fs > 18) { fs -= 2; ctx.font = `bold ${fs}px system-ui, -apple-system, Arial, sans-serif`; }
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('JUEGA AHORA', cr.x + cr.w / 2, cr.y + cr.h / 2 + 2);
+    ctx.globalAlpha = 1;
+    ctx.textAlign = 'start';
+    ctx.textBaseline = 'alphabetic';
+  }
+
 }
 
 window.DEMO = { width: W, height: H, fps: FPS, duration: DURATION, motionBlur: { samples: 3, shutter: 0.5 } };
