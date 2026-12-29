@@ -11,6 +11,12 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: refs (seis repos en commits fijados)
         run: npm run refs
+      - name: ffmpeg y ffprobe (vienen en el mismo paquete)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          ffmpeg -version | head -1
+          ffprobe -version | head -1
       - name: audit:render
         run: npm run audit:render
         env:
