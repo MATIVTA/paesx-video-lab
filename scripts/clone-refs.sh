@@ -19,5 +19,6 @@ clone https://github.com/feitangyuan/onetake.git       feitangyuan_onetake      
 clone https://github.com/patch-gg/pixelfx.git              patch-gg_pixelfx           5294518
 clone https://github.com/GovinduSasanka/opus-motion-library.git GovinduSasanka_opus-motion-library 7bde15a
 clone https://github.com/Leonxlnx/earshot.git            Leonxlnx_earshot           613c867
+clone https://github.com/Vincentwei1021/video-shotcraft.git Vincentwei1021_video-shotcraft 7c8f06b
 ln -sfn "$(pwd)" refs/Vincentwei1021_mg-styles-15/labroot
 (cd refs/Vincentwei1021_mg-styles-15 && npm install --no-audit --no-fund --silent)
