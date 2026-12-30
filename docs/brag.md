@@ -19,6 +19,21 @@ Comprobar el entorno antes de renderizar:
 npx hyperframes doctor     # Node 22, ffmpeg, Chrome. En este sandbox: los tres en verde.
 ```
 
+### La versión de Hyperframes está fijada (y cómo se sube)
+
+Hyperframes se instala por versión exacta, nunca `@latest`: la probada hoy es **0.10.82**. En CI lo fija
+`HYPERFRAMES_VERSION` en `.github/workflows/brag.yml`, y `scripts/install-brag.sh` usa el mismo número por
+defecto. Una corrida tiene que poder repetirse con la misma versión; con `@latest` un día el gate pasa y
+al otro no, sin que nadie haya tocado el repo.
+
+Para subirla, en un solo commit:
+
+1. Cambiar el número en los **dos** lugares: `env.HYPERFRAMES_VERSION` de `.github/workflows/brag.yml` y
+   el valor por defecto de `HYPERFRAMES_VERSION` en `scripts/install-brag.sh`.
+2. Correr `npm run brag:install` en local y después `npx hyperframes@<versión nueva> doctor`.
+3. Verificar que el workflow `brag` quede en verde en ese commit. Si el `doctor` nuevo pide algo que el
+   runner no tiene, el workflow se pone en rojo ahí y no en el render.
+
 ## 2. Servir el build del Arcade en localhost
 
 El video se arma con la app corriendo de verdad, no con mockups. El build del Arcade **no se versiona**

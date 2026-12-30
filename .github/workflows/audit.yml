@@ -1,11 +1,18 @@
 name: audit-render
 on: [push]
+
+# Solo lee el repo y sube artefactos con el token del runner: no publica ni despliega
+# nada. Con `contents: read` el GITHUB_TOKEN no puede escribir en el repo, y aca no hay
+# ningun secreto cargado.
+permissions:
+  contents: read
+
 jobs:
   audit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: '22' }
       - name: deps del laboratorio (puppeteer-core)
         run: npm install --no-audit --no-fund
@@ -34,7 +41,7 @@ jobs:
         run: cat lab/pilot-v5/out/coverage.json
       - name: tira de 6 fotogramas (con su tiempo estampado)
         run: bash scripts/make-strip4.sh lab/pilot-v5/out/paesx-arcade-piloto.mp4 lab/pilot-v5/out/tira.png
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: piloto-v4
           path: |
@@ -45,8 +52,8 @@ jobs:
   bench-ae:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: '22' }
       - name: deps del laboratorio (puppeteer-core)
         run: npm install --no-audit --no-fund
@@ -99,7 +106,7 @@ jobs:
             i=$((i+1))
           done
           ffmpeg -v error -y -i lab/bench-ae/out/tira/l0.png -i lab/bench-ae/out/tira/l1.png -i lab/bench-ae/out/tira/l2.png -i lab/bench-ae/out/tira/l3.png -i lab/bench-ae/out/tira/l4.png -i lab/bench-ae/out/tira/l5.png -filter_complex "[0][1][2]hstack=3[t];[3][4][5]hstack=3[b];[t][b]vstack=2" lab/bench-ae/out/tira.png
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: bench-ae
           path: |

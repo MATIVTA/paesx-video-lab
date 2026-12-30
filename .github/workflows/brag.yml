@@ -10,6 +10,11 @@ on:
 permissions:
   contents: read
 
+# Hyperframes fijo: en CI nunca @latest. Subir esta version es un commit que cambia
+# solo este numero (ver docs/brag.md, seccion 1).
+env:
+  HYPERFRAMES_VERSION: '0.10.82'
+
 jobs:
   instalacion:
     runs-on: ubuntu-latest
@@ -23,6 +28,8 @@ jobs:
 
       - name: instalar brag completo (repo en refs/ + skills + Hyperframes)
         run: npm run brag:install
+        env:
+          HYPERFRAMES_VERSION: ${{ env.HYPERFRAMES_VERSION }}
 
       - name: las skills quedan descubribles en las tres rutas
         run: |
@@ -49,5 +56,5 @@ jobs:
 
       - name: Hyperframes responde (motor de composición y render)
         run: |
-          npx --yes hyperframes@latest --version
-          npx --yes hyperframes@latest doctor || true
+          npx --yes "hyperframes@$HYPERFRAMES_VERSION" --version
+          npx --yes "hyperframes@$HYPERFRAMES_VERSION" doctor || true
