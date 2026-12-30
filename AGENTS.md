@@ -31,3 +31,10 @@ Reglas permanentes del repositorio. Se aplican a cualquier agente, en cualquier 
 
 - Se entrega `tira.png` con el tiempo estampado en cada cuadro, el `audit_bundle.md` como archivo y el enlace al Action en verde. Nada más.
 - Los números del bundle salen de la corrida real. Si el bundle no sale de la corrida, no cuenta.
+
+## 6. /brag
+
+- `/brag` se corre entero, con Hyperframes. `npm run brag:install` deja la skill y sus dependencias; no se recorta a `/brag-slim` salvo que el usuario lo pida.
+- Lo que muestre la app se captura del build local servido en localhost. La app publicada está tras llave y el preview no está arriba.
+- El build del Arcade no se versiona (`brag-arcade/`): el completo lleva preguntas premium y este repo es público.
+- Un video de /brag es un piloto: se entrega `brag.mp4`, la tira de contacto y `share-copy.txt`. El master en 1080x1920 se renderiza cuando el usuario aprueba el piloto.

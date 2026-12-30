@@ -28,6 +28,7 @@ clone Leonxlnx_earshot              https://github.com/Leonxlnx/earshot.git     
 clone patch-gg_pixelfx              https://github.com/patch-gg/pixelfx.git                 5294518 || fail=1
 clone GovinduSasanka_opus-motion-library https://github.com/GovinduSasanka/opus-motion-library.git 7bde15a || fail=1
 clone Vincentwei1021_video-shotcraft https://github.com/Vincentwei1021/video-shotcraft.git   7c8f06b || fail=1
+clone latent-spaces_brag           https://github.com/latent-spaces/brag.git               51a7c5a || fail=1
 ln -sfn "$(pwd)" refs/Vincentwei1021_mg-styles-15/labroot
 # el harness del mg-styles necesita sus propias dependencias (three + puppeteer-core)
 (cd refs/Vincentwei1021_mg-styles-15 && npm install --no-audit --no-fund --silent) || fail=1

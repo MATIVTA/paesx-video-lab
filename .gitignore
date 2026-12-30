@@ -7,3 +7,12 @@ lab/pilot-v2/out/
 lab/pilot-v3/out/
 lab/pilot-v4/out/
 lab/pilot-v5/out/
+
+# build del Arcade para capturar (lleva contenido premium: nunca se versiona)
+brag-arcade/
+brag-output*/
+
+# skills que instala brag (los symlinks los crea scripts/install-brag.sh)
+.agents/skills/
+.claude/skills/
+.opencode/skills/

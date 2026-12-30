@@ -1,0 +1,43 @@
+name: brag
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  instalacion:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+
+      - name: instalar brag completo (repo en refs/ + skills + Hyperframes)
+        run: npm run brag:install
+
+      - name: las skills quedan descubribles en las tres rutas
+        run: |
+          for agente in .agents .claude .opencode; do
+            for skill in brag brag-slim; do
+              test -f "$agente/skills/$skill/SKILL.md" || { echo "falta $agente/skills/$skill/SKILL.md"; exit 1; }
+            done
+          done
+          grep -q 'name: brag' .agents/skills/brag/SKILL.md
+          grep -q 'name: brag-slim' .agents/skills/brag-slim/SKILL.md
+          echo "skills OK"
+
+      - name: brag está completo (referencias, slim, música, SFX, scripts)
+        run: |
+          B=refs/latent-spaces_brag/skills/brag
+          for f in SKILL.md slim.md references/step-1-inspect.md references/step-2-plan.md \
+                   references/step-3-compose.md references/step-4-deliver.md references/audio.md \
+                   references/tones.md scripts/analyze_music_cues.py; do
+            test -f "$B/$f" || { echo "falta $f"; exit 1; }
+          done
+          test -d "$B/assets/music" && test -d "$B/assets/sfx" && test -d "$B/assets/sfx/ui"
+          test -f refs/latent-spaces_brag/skills/brag-slim/SKILL.md
+          echo "brag completo OK"
+
+      - name: Hyperframes responde (motor de composición y render)
+        run: |
+          npx --yes hyperframes@latest --version
+          npx --yes hyperframes@latest doctor || true
