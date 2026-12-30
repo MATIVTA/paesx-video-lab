@@ -3,12 +3,22 @@ on:
   push:
   workflow_dispatch:
 
+# Este workflow solo lee el repo: instala brag, verifica archivos y corre
+# Hyperframes. Con `contents: read` el GITHUB_TOKEN del job no puede escribir en el
+# repo ni en paquetes, y aca no hay ningun secreto cargado: no existe forma de que
+# este job toque Workers, KV, D1 ni el repositorio.
+permissions:
+  contents: read
+
 jobs:
   instalacion:
     runs-on: ubuntu-latest
+    # Si el job se cuelga, no se come la cuota de Actions: la instalacion tarda ~1 minuto.
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      # Las acciones de terceros van fijadas por SHA, no por tag: un tag se puede mover.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: '22' }
 
       - name: instalar brag completo (repo en refs/ + skills + Hyperframes)
