@@ -108,10 +108,37 @@ npx hyperframes render --background -q delivery -o ../brag.mp4 .
   laboratorio, no de brag.
 - `bpm.py`, `bpm2.py`: medición de tempo de los pilotos viejos.
 
-## 7. La corrida de referencia (29 de diciembre, 2026)
+
+## 7. Qué sale de la máquina (leer antes de grabar el producto)
+
+El render de `/brag` con Hyperframes es **local**: Chrome headless y ffmpeg corren en la máquina y el MP4
+se escribe en disco. En ese camino **ni los cuadros ni el HTML se suben a ningún lado**. Verificado en la
+corrida del 29 de diciembre sobre el build del Arcade: el comando fue `hyperframes render`, que usa
+`puppeteer-core` + `chrome-headless-shell` + `ffmpeg` locales. La subida a la nube es otro comando
+(`hyperframes cloud`), que no se usó.
+
+Lo que sí sale a internet en una corrida normal:
+
+| Qué | A dónde | Qué manda |
+|---|---|---|
+| Telemetría de Hyperframes | `us.i.posthog.com` | nombre del comando, versión del CLI, SO, arquitectura, CPU, memoria, duración, resultado del gate y un hash de la composición. **No** manda HTML, cuadros, rutas ni texto de la composición (los errores se redactan antes de enviarse). |
+| `chrome-headless-shell` | CDN de Google/HeyGen | solo descarga, la primera vez |
+| Fuentes | Google Fonts | solo descarga de las familias que usa la composición |
+| Chequeo de versión | `static.heygen.ai` | solo consulta |
+
+**Reglas para el próximo agente:**
+
+1. Telemetría apagada siempre: `npx hyperframes telemetry disable`, o `HYPERFRAMES_NO_TELEMETRY=1` en el
+   entorno. `npm run brag:install` ya la deja apagada.
+2. **Nunca** `hyperframes cloud`, `hyperframes share` ni `hyperframes publish` con builds del producto:
+   esos tres sí suben la composición y el video a la nube de HeyGen (`api.heygen.com`).
+3. Si se quiere tráfico cero, `/brag-slim` no usa Hyperframes en absoluto: el agente arma el video con
+   Chrome y ffmpeg. Cuesta más trabajo y no tiene el gate `check`.
+
+## 8. La corrida de referencia (29 de diciembre, 2026)
 
 - Build: `c95bfde` del Arcade, servida en `http://127.0.0.1:4173/`.
 - Video: 19,5 s, 1080x1920, 30 fps, 585 cuadros. Música: `chiptune-16bit` recortado, −16 LUFS.
-- Escenas: hook (945 desafíos, contador) → Home con scroll real → simulación de pH → minijuegos → cierre
+- Escenas: hook (180 desafíos, contador) → Home con scroll real → simulación de pH → minijuegos → cierre
   con logo y URL.
 - `npx hyperframes check`: verde.

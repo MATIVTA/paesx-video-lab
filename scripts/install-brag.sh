@@ -38,8 +38,14 @@ done
 echo "SKILLS brag + brag-slim -> .agents/skills, .claude/skills, .opencode/skills"
 
 # Hyperframes es el motor de composición y render de /brag. Sus skills se instalan para el agente.
+# La telemetría va apagada por defecto: manda uso, no contenido, pero no hay razón para que salga.
+export HYPERFRAMES_NO_TELEMETRY=1
 if ! npx --yes hyperframes@latest skills; then
   echo "FAIL instalando las skills de Hyperframes"; exit 1
 fi
 
+# deja el ajuste escrito en la config del CLI, no solo en esta sesión
+npx --yes hyperframes@latest telemetry disable >/dev/null 2>&1 || true
+
 echo "BRAG OK — para correrlo, dentro del repo: /brag"
+echo "Telemetría de Hyperframes: apagada. Nunca uses 'hyperframes cloud|share|publish' con builds del producto."
